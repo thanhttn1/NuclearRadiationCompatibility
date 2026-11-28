@@ -1,0 +1,62 @@
+package me.thanhtnt2.nrcompat;
+
+import org.slf4j.Logger;
+
+import com.mojang.logging.LogUtils;
+
+import me.thanhtnt2.nrcompat.api.event.RegisterCompatModulesEvent;
+import me.thanhtnt2.nrcompat.compat.hbm.HbmContentModule;
+import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
+import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
+import me.thanhtnt2.nrcompat.compat.mekanism.MekanismBridge;
+import me.thanhtnt2.nrcompat.compat.ntmspace.NtmSpaceAmbient;
+import me.thanhtnt2.nrcompat.compat.nuclearradiation.NrOptimizations;
+import me.thanhtnt2.nrcompat.core.command.NrcCommands;
+import me.thanhtnt2.nrcompat.core.config.NrcConfig;
+import me.thanhtnt2.nrcompat.core.config.Settings;
+import me.thanhtnt2.nrcompat.core.event.ServerEvents;
+import me.thanhtnt2.nrcompat.core.module.ModuleRegistry;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(NuclearRadiationCompatibility.MODID)
+public final class NuclearRadiationCompatibility {
+    public static final String MODID = "nuclearradiationcompatibility";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    private final IEventBus modBus;
+
+    public NuclearRadiationCompatibility(IEventBus modBus, ModContainer container) {
+        this.modBus = modBus;
+        container.registerConfig(ModConfig.Type.COMMON, NrcConfig.SPEC);
+        modBus.addListener(this::onConfig);
+        modBus.addListener(this::onCommonSetup);
+        NeoForge.EVENT_BUS.addListener(NrcCommands::register);
+    }
+
+    private void onConfig(ModConfigEvent event) {
+        if (event.getConfig().getSpec() != NrcConfig.SPEC) return;
+        Settings.reload();
+        if (ServerEvents.isServerRunning()) ModuleRegistry.refreshAll();
+    }
+
+    // order matters: a module may only depend on modules registered before it
+    private void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            ModuleRegistry.register(HbmContentModule.INSTANCE);
+            ModuleRegistry.register(HbmRadiationBridge.INSTANCE);
+            ModuleRegistry.register(HbmRadiationTakeover.INSTANCE);
+            ModuleRegistry.register(NtmSpaceAmbient.INSTANCE);
+            ModuleRegistry.register(MekanismBridge.INSTANCE);
+            ModuleRegistry.register(NrOptimizations.INSTANCE);
+            RegisterCompatModulesEvent registration = new RegisterCompatModulesEvent();
+            modBus.post(registration);
+            registration.getModules().forEach(ModuleRegistry::register);
+        });
+    }
+}
