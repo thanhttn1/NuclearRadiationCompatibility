@@ -9,7 +9,7 @@ Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Nuclear Radiation is required. HBM's
 **HBM / NTM Space.** Makes HBM radiation and Nuclear Radiation one system instead of two running side by side.
 
 - `MIRROR` (default): each mod keeps its own simulation. The HBM radiation at a player is mirrored into Nuclear Radiation, and strong Nuclear Radiation sources raise HBM's chunk radiation a little so HBM geigers agree. HBM's dose is switched off where the bridge covers the player, so nobody is hit twice.
-- `NR_ONLY`: Nuclear Radiation does all radiation work. HBM keeps writing and reading radiation, the values are kept per 16x16x16 section and sent to Nuclear Radiation as sources. HBM's own simulation is skipped, which is where most of its server time goes. Radiation spreads between sections and still kills grass and leaves through HBM's own block decay.
+- `NR_ONLY` (recommend): Nuclear Radiation does all radiation work. HBM keeps writing and reading radiation, the values are kept per 16x16x16 section and sent to Nuclear Radiation as sources. HBM's own simulation is skipped, which is where most of its server time goes. Radiation spreads between sections and still kills grass and leaves through HBM's own block decay.
 - HBM elements and items Nuclear Radiation lacks are added to it. NTM Space dimensions get their own radiation scale and elements.
 
 **Mekanism.** Nuclear Radiation's radiation is fed into Mekanism's radiation level, so the Geiger counter, Dosimeter and HUD work. Optional: Mekanism's own damage is skipped.
