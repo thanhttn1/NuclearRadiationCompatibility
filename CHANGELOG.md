@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed a crash on startup while creating the config file (NullPointerException in the choice options). The game now starts with a fresh config.
+
 ## 1.0.0
 
 First release.

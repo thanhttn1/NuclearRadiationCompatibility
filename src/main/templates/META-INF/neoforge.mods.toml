@@ -11,8 +11,6 @@ authors="thanhtnt2"
 credits="Nuclear Radiation by igentuman (MIT)"
 description='''
 Compatibility and optimisation addon for Nuclear Radiation by igentuman.
-Links HBM's Nuclear Tech Mod (Continuum port) and NTM Space with Nuclear Radiation, feeds Nuclear Radiation into Mekanism's radiation tools and trims Nuclear Radiation's server cost.
-Needs Nuclear Radiation, every other supported mod is optional.
 '''
 
 [[mixins]]

@@ -12,7 +12,7 @@ Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Nuclear Radiation is required. HBM's
 - `NR_ONLY`: Nuclear Radiation does all radiation work. HBM keeps writing and reading radiation, the values are kept per 16x16x16 section and sent to Nuclear Radiation as sources. HBM's own simulation is skipped, which is where most of its server time goes. Radiation spreads between sections and still kills grass and leaves through HBM's own block decay.
 - HBM elements and items Nuclear Radiation lacks are added to it. NTM Space dimensions get their own radiation scale and elements.
 
-**Mekanism.** Nuclear Radiation's radiation is fed into Mekanism's radiation level, so the Geiger counter, Dosimeter and HUD work. Optional: Mekanism's own damage is skipped. (From Nuclear Radiation's [Issues#24](https://github.com/igentuman/Nuclear-Radiation/issues/24))
+**Mekanism.** Nuclear Radiation's radiation is fed into Mekanism's radiation level, so the Geiger counter, Dosimeter and HUD work. Optional: Mekanism's own damage is skipped.
 
 **Optimisations.** Radius cap for the entity scan, throttled mutation checks, entity filter by mod id or entity tag.
 

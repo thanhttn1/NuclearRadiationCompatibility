@@ -147,7 +147,7 @@ public final class NrcConfig {
     }
 
     private static ModConfigSpec.ConfigValue<String> choice(String key, String def, List<String> choices, String comment) {
-        ModConfigSpec.ConfigValue<String> v = BUILDER.comment(comment).defineInList(key, def, choices);
+        ModConfigSpec.ConfigValue<String> v = BUILDER.comment(comment).defineInList(key, def, new ArrayList<>(choices));
         ENTRIES.add(new Entry(section, key, v, comment, null, null, choices));
         return v;
     }
