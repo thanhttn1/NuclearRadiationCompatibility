@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import me.thanhtnt2.nrcompat.api.event.RegisterCompatModulesEvent;
+import me.thanhtnt2.nrcompat.compat.alexscaves.AlexsCavesBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmContentModule;
@@ -57,6 +58,7 @@ public final class NuclearRadiationCompatibility {
             ModuleRegistry.register(MekanismBridge.INSTANCE);
             ModuleRegistry.register(CreateNuclearBridge.INSTANCE);
             ModuleRegistry.register(CrownsBridge.INSTANCE);
+            ModuleRegistry.register(AlexsCavesBridge.INSTANCE);
             ModuleRegistry.register(NrOptimizations.INSTANCE);
             RegisterCompatModulesEvent registration = new RegisterCompatModulesEvent();
             modBus.post(registration);

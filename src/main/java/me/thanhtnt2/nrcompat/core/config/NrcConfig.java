@@ -6,24 +6,26 @@ import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class NrcConfig {
-    /** One option as the config screen needs it. */
     public record Entry(String section, String key, ModConfigSpec.ConfigValue<?> value, String comment, Number min, Number max, List<String> choices) {}
 
     public static final List<Entry> ENTRIES = new ArrayList<>();
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final List<String> MODES = List.of("INHERIT", "NR_ONLY", "MIRROR");
     private static String section = "";
+    private static int depth = 0;
 
+    public static final ModConfigSpec.ConfigValue<String> DEFAULT_MODE;
     public static final ModConfigSpec.ConfigValue<String> VERSION_POLICY;
     public static final ModConfigSpec.IntValue ERROR_LIMIT;
-    public static final ModConfigSpec.BooleanValue DEBUG;
+    public static final ModConfigSpec.ConfigValue<String> LOG_LEVEL;
 
     public static final ModConfigSpec.BooleanValue HBM_ENABLED;
     public static final ModConfigSpec.ConfigValue<String> HBM_MODE;
-    public static final ModConfigSpec.ConfigValue<String> HBM_AUTHORITY;
     public static final ModConfigSpec.IntValue HBM_INTERVAL;
     public static final ModConfigSpec.DoubleValue HBM_MIN_RAD;
     public static final ModConfigSpec.DoubleValue HBM_BQ_PER_RAD;
     public static final ModConfigSpec.ConfigValue<String> HBM_ISOTOPE;
+    public static final ModConfigSpec.ConfigValue<String> HBM_AUTHORITY;
     public static final ModConfigSpec.BooleanValue HBM_NR_TO_HBM;
     public static final ModConfigSpec.DoubleValue HBM_NR_TO_HBM_CAP;
     public static final ModConfigSpec.IntValue HBM_NR_RANGE;
@@ -44,12 +46,14 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue CONTENT_ITEM_BQ_PER_RAD;
 
     public static final ModConfigSpec.BooleanValue SPACE_ENABLED;
+    public static final ModConfigSpec.BooleanValue SPACE_ISOTOPES;
     public static final ModConfigSpec.DoubleValue SPACE_AMBIENT_SCALE;
     public static final ModConfigSpec.ConfigValue<String> SPACE_NAMESPACE;
 
     public static final ModConfigSpec.BooleanValue MEK_ENABLED;
+    public static final ModConfigSpec.ConfigValue<String> MEK_MODE;
     public static final ModConfigSpec.DoubleValue MEK_SV_SCALE;
-    public static final ModConfigSpec.ConfigValue<String> MEK_DAMAGE_AUTHORITY;
+    public static final ModConfigSpec.ConfigValue<String> MEK_ISOTOPE;
 
     public static final ModConfigSpec.BooleanValue CN_ENABLED;
     public static final ModConfigSpec.BooleanValue CN_ITEM_BINDINGS;
@@ -66,79 +70,107 @@ public final class NrcConfig {
     public static final ModConfigSpec.IntValue CROWNS_MAX_SOURCES;
     public static final ModConfigSpec.ConfigValue<String> CROWNS_ISOTOPE;
 
+    public static final ModConfigSpec.BooleanValue AC_ENABLED;
+    public static final ModConfigSpec.ConfigValue<String> AC_MODE;
+    public static final ModConfigSpec.IntValue AC_INTERVAL;
+    public static final ModConfigSpec.DoubleValue AC_BQ_PER_LEVEL;
+    public static final ModConfigSpec.BooleanValue AC_ITEM_BINDINGS;
+    public static final ModConfigSpec.DoubleValue AC_BQ_PER_CHANCE;
+    public static final ModConfigSpec.BooleanValue AC_HAZMAT;
+    public static final ModConfigSpec.DoubleValue AC_HAZMAT_PROTECTION;
+    public static final ModConfigSpec.ConfigValue<String> AC_ISOTOPE;
+
     public static final ModConfigSpec.BooleanValue OPT_ENABLED;
     public static final ModConfigSpec.IntValue OPT_RADIUS_CAP;
     public static final ModConfigSpec.IntValue OPT_MUTATION_NTH;
     public static final ModConfigSpec.ConfigValue<String> OPT_SKIPPED_NAMESPACES;
 
     static {
-        section("general");
+        section("radiation");
+        DEFAULT_MODE = choice("defaultMode", "NR_ONLY", List.of("NR_ONLY", "MIRROR"),
+                "Radiation mode of every compat that is set to INHERIT. NR_ONLY: Nuclear Radiation does all radiation work and the other mod's own radiation code is switched off (recommended, no duplicate simulation). MIRROR: both mods keep their own radiation and are linked, which costs more and needs calibration.");
         VERSION_POLICY = choice("versionPolicy", "SHAPE_ONLY", List.of("SHAPE_ONLY", "WARN", "STRICT"),
-                "How strictly target mod versions are checked. SHAPE_ONLY trusts the code check only, WARN also logs unknown versions, STRICT switches the module off on an unknown version.");
-        ERROR_LIMIT = integer("errorLimit", 5, 1, 100, "Errors a module may cause before it switches itself off. /nrc reenable <module> brings it back.");
-        DEBUG = bool("debug", false, "Log what the modules do. Noisy.");
+                "How strictly target mod versions are checked. SHAPE_ONLY trusts the code check only, WARN also logs unknown versions, STRICT switches the compat off on an unknown version.");
+        ERROR_LIMIT = integer("errorLimit", 5, 1, 100, "Errors a compat may cause before it switches itself off. /nrc reenable <module> brings it back.");
 
-        section("hbm");
-        HBM_ENABLED = bool("enabled", true, "HBM's Nuclear Tech Mod (Continuum port) radiation <-> Nuclear Radiation bridge.");
-        HBM_MODE = choice("mode", "MIRROR", List.of("MIRROR", "NR_ONLY"),
-                "MIRROR: both mods keep their own simulation and are linked around players. NR_ONLY: Nuclear Radiation does all radiation work and HBM's own simulation is switched off.");
-        HBM_AUTHORITY = choice("authority", "NR_CHUNKS", List.of("NR_CHUNKS", "BOTH", "NR_ALL"),
-                "MIRROR mode: who hurts players. NR_CHUNKS: Nuclear Radiation, HBM dose off only where the bridge covers the player. BOTH: both apply their dose. NR_ALL: HBM never hurts players.");
-        HBM_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two bridge passes.");
+        section("logging");
+        LOG_LEVEL = choice("level", "NORMAL", List.of("NORMAL", "DEBUG", "VERBOSE"),
+                "NORMAL: status changes, warnings and errors. DEBUG: also what the compats decide (sources added, bindings registered). VERBOSE: every line, including per-tick passes and mixin hits. Very noisy, only for bug reports.");
+
+        section("compat.hbm");
+        HBM_ENABLED = bool("enabled", true, "HBM's Nuclear Tech Mod (Continuum port) support. Off: no bridge, no takeover, no content and its mixins are not applied after a restart.");
+        HBM_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: HBM's own radiation simulation is switched off and Nuclear Radiation does the work. MIRROR: both run and are linked around players.");
+        HBM_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two passes of the bridge or the takeover.");
         HBM_MIN_RAD = decimal("minHbmRad", 1.0D, 0.0D, 1000.0D, "HBM radiation (RAD/s) below this is ignored.");
-        HBM_BQ_PER_RAD = decimal("bqPerHbmRad", 1.0E14D, 1.0D, 1.0E30D, "Becquerel of the mirror source per RAD/s of HBM radiation. Raise it to make HBM radiation hit harder in Nuclear Radiation.");
-        HBM_ISOTOPE = string("mirrorIsotope", "nr:cs_137", "Nuclear Radiation isotope used for mirror sources.");
-        HBM_NR_TO_HBM = bool("nrToHbm", true, "MIRROR mode: Nuclear Radiation sources near a player also raise HBM chunk radiation, so HBM geigers agree.");
-        HBM_NR_TO_HBM_CAP = decimal("nrToHbmCap", 4.0D, 0.0D, 1000.0D, "Highest RAD/s Nuclear Radiation may add to HBM. Keep it below HBM's block decay threshold.");
-        HBM_NR_RANGE = integer("nrRange", 32, 4, 128, "Blocks around a player searched for Nuclear Radiation sources.");
+        HBM_BQ_PER_RAD = decimal("bqPerHbmRad", 1.0E14D, 1.0D, 1.0E30D, "Calibration: Becquerel of the Nuclear Radiation source per 1 RAD/s of HBM radiation. Needed in both modes. Formula: new = current x expected Sv/h / measured Sv/h, where expected = RAD/s x 36. /nrc radstatus prints both numbers and the suggested value.");
+        HBM_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for HBM sources.");
 
-        section("hbm_takeover");
-        TAKEOVER_HALF_LIFE = decimal("halfLifeSeconds", 120.0D, 1.0D, 86400.0D, "NR_ONLY mode: half life of the radiation kept per 16x16x16 section. HBM's own default is 120.");
-        TAKEOVER_MIN_RAD = decimal("minRad", 0.05D, 0.0D, 100.0D, "NR_ONLY mode: sections below this level are dropped.");
-        TAKEOVER_MAX_SOURCES = integer("maxSourcesPerLevel", 1024, 16, 65536, "NR_ONLY mode: most Nuclear Radiation sources created per dimension.");
-        TAKEOVER_SPREAD = bool("spread", true, "NR_ONLY mode: radiation diffuses into open neighbour sections.");
-        TAKEOVER_SPREAD_RATE = decimal("spreadRate", 0.15D, 0.0D, 0.6D, "NR_ONLY mode: share of the level difference that flows per pass.");
-        TAKEOVER_SPREAD_MIN_RAD = decimal("spreadMinRad", 0.5D, 0.0D, 100.0D, "NR_ONLY mode: sections below this level do not spread.");
-        TAKEOVER_BLOCK_DECAY = bool("blockDecay", true, "NR_ONLY mode: strong radiation kills grass and leaves through HBM's own block decay.");
-        TAKEOVER_DECAY_MIN_RAD = decimal("decayMinRad", 5.0D, 0.0D, 1000.0D, "NR_ONLY mode: section level needed for block decay.");
-        TAKEOVER_DECAY_BLOCKS = integer("decayBlocksPerPass", 16, 1, 512, "NR_ONLY mode: most blocks decayed per pass.");
+        section("compat.hbm.mirror");
+        HBM_AUTHORITY = choice("authority", "NR_CHUNKS", List.of("NR_CHUNKS", "BOTH", "NR_ALL"),
+                "MIRROR mode only. Who hurts players. NR_CHUNKS: Nuclear Radiation, HBM's dose is off only where the bridge covers the player. BOTH: both apply their dose. NR_ALL: HBM never hurts players.");
+        HBM_NR_TO_HBM = bool("nrToHbm", true, "MIRROR mode only. Nuclear Radiation sources near a player also raise HBM chunk radiation, so HBM geigers agree. Off: HBM never sees Nuclear Radiation.");
+        HBM_NR_TO_HBM_CAP = decimal("nrToHbmCap", 4.0D, 0.0D, 1000.0D, "MIRROR mode only. Highest RAD/s Nuclear Radiation may add to HBM. Keep it below HBM's block decay threshold.");
+        HBM_NR_RANGE = integer("nrRange", 32, 4, 128, "MIRROR mode only. Blocks around a player searched for Nuclear Radiation sources.");
 
-        section("hbm_content");
-        CONTENT_ENABLED = bool("enabled", true, "Teach Nuclear Radiation the elements and items HBM has.");
+        section("compat.hbm.nr_only");
+        TAKEOVER_HALF_LIFE = decimal("halfLifeSeconds", 120.0D, 1.0D, 86400.0D, "Half life of the radiation kept per 16x16x16 section. HBM's own default is 120.");
+        TAKEOVER_MIN_RAD = decimal("minRad", 0.05D, 0.0D, 100.0D, "Sections below this level are dropped.");
+        TAKEOVER_MAX_SOURCES = integer("maxSourcesPerLevel", 1024, 16, 65536, "Most Nuclear Radiation sources created per dimension.");
+        TAKEOVER_SPREAD = bool("spread", true, "Radiation diffuses into open neighbour sections. Off: no spreading work at all.");
+        TAKEOVER_SPREAD_RATE = decimal("spreadRate", 0.15D, 0.0D, 0.6D, "Share of the level difference that flows per pass.");
+        TAKEOVER_SPREAD_MIN_RAD = decimal("spreadMinRad", 0.5D, 0.0D, 100.0D, "Sections below this level do not spread.");
+        TAKEOVER_BLOCK_DECAY = bool("blockDecay", true, "Strong radiation kills grass and leaves through HBM's own block decay. Off: no block work at all.");
+        TAKEOVER_DECAY_MIN_RAD = decimal("decayMinRad", 5.0D, 0.0D, 1000.0D, "Section level needed for block decay.");
+        TAKEOVER_DECAY_BLOCKS = integer("decayBlocksPerPass", 16, 1, 512, "Most blocks decayed per pass.");
+
+        section("compat.hbm.content");
+        CONTENT_ENABLED = bool("enabled", true, "Teach Nuclear Radiation the elements and items HBM has. Off: nothing of HBM's content is registered.");
         CONTENT_ISOTOPES = bool("registerIsotopes", true, "Add HBM's missing elements (Tc-99, Ra-226, Schrabidium, Balefire ...) to Nuclear Radiation.");
-        CONTENT_BINDINGS = bool("registerBindings", true, "NR_ONLY mode only: give HBM items a Nuclear Radiation binding. In MIRROR mode HBM already irradiates them itself, bindings would count twice.");
+        CONTENT_BINDINGS = bool("registerBindings", true, "Only in NR_ONLY mode: give HBM items a Nuclear Radiation binding. In MIRROR mode HBM irradiates them itself, bindings would count twice.");
         CONTENT_ITEM_BQ_PER_RAD = decimal("itemBqPerHbmRad", 1.95E13D, 1.0D, 1.0E30D, "Becquerel of an item binding per RAD/s of its HBM radiation.");
 
-        section("ntm_space");
-        SPACE_ENABLED = bool("enabled", true, "NTM Space Continuum support: space radiation and extra elements.");
+        section("compat.ntm_space");
+        SPACE_ENABLED = bool("enabled", true, "NTM Space Continuum support: space radiation scaling.");
+        SPACE_ISOTOPES = bool("registerIsotopes", true, "Add the extra elements NTM Space defines to Nuclear Radiation.");
         SPACE_AMBIENT_SCALE = decimal("ambientScale", 1.0D, 0.0D, 100.0D, "Extra factor on the HBM radiation read in NTM Space dimensions, on top of NTM Space's own multiplier.");
         SPACE_NAMESPACE = string("dimensionNamespace", "ntmspace", "Namespace of the NTM Space dimensions.");
 
-        section("mekanism");
-        MEK_ENABLED = bool("enabled", true, "Show Nuclear Radiation's radiation in Mekanism's Geiger counter, Dosimeter and HUD.");
-        MEK_SV_SCALE = decimal("svScale", 1.0D, 0.0D, 1000.0D, "Factor from Nuclear Radiation Sv/h to the Mekanism radiation level.");
-        MEK_DAMAGE_AUTHORITY = choice("damageAuthority", "NR", List.of("NR", "MEKANISM", "BOTH"),
-                "Who damages the player. NR: only Nuclear Radiation (Mekanism's own damage is skipped, no double damage). MEKANISM: Mekanism too. BOTH: both.");
+        section("compat.mekanism");
+        MEK_ENABLED = bool("enabled", true, "Mekanism support. Off: Mekanism's Geiger counter, Dosimeter and HUD show only Mekanism's own radiation and its mixins are not applied after a restart.");
+        MEK_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: Mekanism's own radiation damage is skipped, only Nuclear Radiation hurts. MIRROR: Mekanism keeps its damage too. In both modes Mekanism's devices show Nuclear Radiation's level.");
+        MEK_SV_SCALE = decimal("svScale", 1.0D, 0.0D, 1000.0D, "Calibration: factor from Nuclear Radiation Sv/h to the level Mekanism's devices show.");
+        MEK_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used when this compat has to create a source.");
 
-        section("create_nuclear");
-        CN_ENABLED = bool("enabled", true, "Create Nuclear support. Nuclear Radiation already switches off Create Nuclear's own dose, effect and damage. This module gives Nuclear Radiation the radioactive items and irradiated biomes Create Nuclear defines, so they are not lost.");
-        CN_ITEM_BINDINGS = bool("registerItemBindings", true, "Give every item Create Nuclear marks as radioactive (its radiation registry) a Nuclear Radiation binding. Items Nuclear Radiation already knows are skipped.");
-        CN_BIOME_MIRROR = bool("biomeMirror", true, "A player standing in an irradiated biome of Create Nuclear gets a Nuclear Radiation source at their feet, so the biome hurts through Nuclear Radiation.");
+        section("compat.create_nuclear");
+        CN_ENABLED = bool("enabled", true, "Create Nuclear support. Nuclear Radiation already switches off Create Nuclear's own dose, effect and damage. This compat gives Nuclear Radiation the radioactive items and irradiated biomes Create Nuclear defines.");
+        CN_ITEM_BINDINGS = bool("registerItemBindings", true, "Give every item Create Nuclear marks as radioactive a Nuclear Radiation binding. Items Nuclear Radiation already knows are skipped.");
+        CN_BIOME_MIRROR = bool("biomeMirror", true, "A player standing in an irradiated biome of Create Nuclear gets a Nuclear Radiation source at their feet. Off: no player scan at all.");
         CN_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two biome passes.");
-        CN_ITEM_BQ_PER_VALUE = decimal("itemBqPerValue", 1.95E13D, 1.0D, 1.0E30D, "Becquerel of an item binding per point of Create Nuclear radiation value.");
-        CN_BIOME_BQ_PER_VALUE = decimal("biomeBqPerValue", 1.0E14D, 1.0D, 1.0E30D, "Becquerel of the biome source per point of Create Nuclear biome radiation. Check /nrc radstatus and adjust.");
+        CN_ITEM_BQ_PER_VALUE = decimal("itemBqPerValue", 1.95E13D, 1.0D, 1.0E30D, "Calibration: Becquerel of an item binding per point of Create Nuclear radiation value.");
+        CN_BIOME_BQ_PER_VALUE = decimal("biomeBqPerValue", 1.0E14D, 1.0D, 1.0E30D, "Calibration: Becquerel of the biome source per point of Create Nuclear biome radiation. Check /nrc radstatus and adjust.");
         CN_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for biome sources and for items with no better match.");
 
-        section("crowns");
-        CROWNS_ENABLED = bool("enabled", true, "Create: CROWNS support. Running fuel assemblies become Nuclear Radiation sources, so a reactor is dangerous to stand next to.");
+        section("compat.crowns");
+        CROWNS_ENABLED = bool("enabled", true, "Create: CROWNS support. Running fuel assemblies become Nuclear Radiation sources. Off: the assembly mixin is not applied after a restart.");
         CROWNS_INTERVAL = integer("intervalTicks", 20, 5, 200, "Ticks between two updates of one assembly.");
-        CROWNS_BQ_PER_ACTIVITY = decimal("bqPerActivity", 1.0E12D, 1.0D, 1.0E30D, "Becquerel of an assembly source per point of CROWNS radioactive activity.");
+        CROWNS_BQ_PER_ACTIVITY = decimal("bqPerActivity", 1.0E12D, 1.0D, 1.0E30D, "Calibration: Becquerel of an assembly source per point of CROWNS radioactive activity.");
         CROWNS_MIN_ACTIVITY = decimal("minActivity", 0.001D, 0.0D, 1000.0D, "Assemblies below this activity send nothing to Nuclear Radiation.");
         CROWNS_MAX_SOURCES = integer("maxSources", 256, 1, 4096, "Most assembly sources alive at once.");
         CROWNS_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for assembly sources.");
 
-        section("nr_optimizations");
-        OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation.");
+        section("compat.alexs_caves");
+        AC_ENABLED = bool("enabled", true, "Alex's Caves support. Off: no mixin is applied after a restart and nothing is registered.");
+        AC_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: the Irradiated effect and radioactive items no longer hurt by themselves, Nuclear Radiation does the damage. MIRROR: Alex's Caves keeps its own damage and Nuclear Radiation sees the effect as well, so both hurt.");
+        AC_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two passes over the players that carry the Irradiated effect.");
+        AC_BQ_PER_LEVEL = decimal("bqPerEffectLevel", 1.0E14D, 1.0D, 1.0E30D, "Calibration: Becquerel of the source that follows an irradiated player, per effect level (amplifier + 1). Check /nrc radstatus and adjust.");
+        AC_ITEM_BINDINGS = bool("registerItemBindings", true, "Give Alex's Caves radioactive items (uranium, waste, fissile core ...) a Nuclear Radiation binding. They stop applying the effect from the inventory in NR_ONLY mode.");
+        AC_BQ_PER_CHANCE = decimal("itemBqPerChance", 2.0E16D, 1.0D, 1.0E30D, "Calibration: Becquerel of an item binding per point of the item's own irradiation chance (uranium has 0.001).");
+        AC_HAZMAT = bool("hazmatProtection", true, "Give the Alex's Caves hazmat suit protection against Nuclear Radiation.");
+        AC_HAZMAT_PROTECTION = decimal("hazmatPerPiece", 0.5D, 0.0D, 1.0D, "Protection of one hazmat piece. Pieces combine, 0.5 gives 94% with the full suit.");
+        AC_ISOTOPE = string("isotope", "nr:u_238", "Nuclear Radiation isotope used for the player source and for items with no better match.");
+
+        section("compat.nr_optimizations");
+        OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");
         OPT_RADIUS_CAP = integer("nearbyRadiusCap", 16, 4, 256, "Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity.");
         OPT_MUTATION_NTH = integer("mutationCheckEveryNthCall", 4, 1, 100, "Only every Nth mutation check per entity really runs. 1 = vanilla behaviour.");
         OPT_SKIPPED_NAMESPACES = string("skippedEntityNamespaces", "", "Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity.");
@@ -149,9 +181,11 @@ public final class NrcConfig {
     private NrcConfig() {}
 
     private static void section(String name) {
-        if (!section.isEmpty()) BUILDER.pop();
+        for (int i = 0; i < depth; i++) BUILDER.pop();
         section = name;
-        BUILDER.push(name);
+        String[] parts = name.split("\\.");
+        depth = parts.length;
+        for (String part : parts) BUILDER.push(part);
     }
 
     private static ModConfigSpec.BooleanValue bool(String key, boolean def, String comment) {

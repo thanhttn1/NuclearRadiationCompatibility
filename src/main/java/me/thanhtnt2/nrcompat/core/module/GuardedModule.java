@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
 import me.thanhtnt2.nrcompat.api.CompatModule;
 import me.thanhtnt2.nrcompat.api.CompatStatus;
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
@@ -126,6 +127,7 @@ public abstract class GuardedModule implements CompatModule {
 
     private void set(CompatStatus next, String reason) {
         CompatStatus before = status;
+        Log.verbose("[{}] guard result {} {}", id, next, reason == null ? "" : reason);
         status = next;
         detail = reason == null ? "" : reason;
         if (before == next) return;
@@ -147,7 +149,7 @@ public abstract class GuardedModule implements CompatModule {
 
     public final void recordError(Throwable t) {
         int count = errors.incrementAndGet();
-        if (Settings.debug || count == 1) NuclearRadiationCompatibility.LOGGER.warn("[{}] error {}/{}", id, count, Settings.errorLimit, t);
+        if (Log.debugOn() || count == 1) NuclearRadiationCompatibility.LOGGER.warn("[{}] error {}/{}", id, count, Settings.errorLimit, t);
         if (count < Settings.errorLimit) return;
         set(CompatStatus.AUTO_DISABLED, "too many errors, last: " + t);
         NuclearRadiationCompatibility.LOGGER.error("[{}] switched off after {} errors. Use /nrc reenable {} after fixing the cause.", id, count, id);

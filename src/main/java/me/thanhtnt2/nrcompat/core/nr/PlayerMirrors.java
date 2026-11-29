@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import me.thanhtnt2.nrcompat.core.Log;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -59,9 +60,11 @@ public final class PlayerMirrors {
             mirror.pos = pos;
             mirror.bq = bq;
             mirrors.put(player.getUUID(), mirror);
+            Log.debug("[{}] source added for {} at {} with {} Bq", ledgerName, player.getGameProfile().getName(), pos, bq);
             ledgerDirty = true;
         } else if (Math.abs(bq - mirror.bq) > mirror.bq * CHANGE_LIMIT) {
             nr.updateSource(level, mirror.source, bq);
+            Log.debug("[{}] source of {} changed to {} Bq", ledgerName, player.getGameProfile().getName(), bq);
             mirror.bq = bq;
         }
         mirror.seen = true;

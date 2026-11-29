@@ -67,6 +67,6 @@ public final class NtmSpaceAmbient extends GuardedModule {
 
     @Override
     public void onDataLoaded(MinecraftServer server) {
-        if (isActive() && Settings.contentIsotopes) registerIsotopes();
+        if (isActive() && Settings.spaceIsotopes) registerIsotopes();
     }
 }

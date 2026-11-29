@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
-import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
 import me.thanhtnt2.nrcompat.api.tag.NrcTags;
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -115,7 +115,7 @@ public final class ContentCatalog {
             added++;
         }
         if (added > 0) rebuild.invoke(null);
-        if (Settings.debug) NuclearRadiationCompatibility.LOGGER.info("{} new item bindings in {}", added, namespaces);
+        Log.debug("{} new item bindings in {}", added, namespaces == null ? "all namespaces" : namespaces);
         return added;
     }
 

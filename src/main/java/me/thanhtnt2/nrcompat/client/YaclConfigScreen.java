@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
@@ -27,16 +28,27 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class YaclConfigScreen {
     private YaclConfigScreen() {}
 
+    private static final Map<String, String> COMPAT_NAMES = Map.of(
+            "hbm", "HBM's Nuclear Tech (Continuum)",
+            "ntm_space", "NTM Space",
+            "mekanism", "Mekanism",
+            "create_nuclear", "Create Nuclear",
+            "crowns", "Create: CROWNS",
+            "alexs_caves", "Alex's Caves",
+            "nr_optimizations", "Nuclear Radiation optimisations");
+
     public static Screen create(Screen parent) {
         Map<String, ConfigCategory.Builder> categories = new LinkedHashMap<>();
+        Map<String, OptionGroup.Builder> groups = new LinkedHashMap<>();
         for (Entry entry : NrcConfig.ENTRIES) {
             try {
-                Option<?> option = build(entry);
-                categories.computeIfAbsent(entry.section(), YaclConfigScreen::category).option(option);
+                place(entry, categories, groups);
             } catch (Throwable t) {
                 NuclearRadiationCompatibility.LOGGER.warn("Config option {}.{} skipped in the YACL screen", entry.section(), entry.key(), t);
             }
         }
+        ConfigCategory.Builder compat = categories.get("compat");
+        if (compat != null) groups.values().forEach(group -> compat.group(group.collapsed(true).build()));
         YetAnotherConfigLib.Builder screen = YetAnotherConfigLib.createBuilder()
                 .title(Component.translatable("nuclearradiationcompatibility.config.title"))
                 .save(YaclConfigScreen::save);
@@ -44,31 +56,46 @@ public final class YaclConfigScreen {
         return screen.build().generateScreen(parent);
     }
 
-    private static ConfigCategory.Builder category(String section) {
-        return ConfigCategory.createBuilder().name(Component.literal(pretty(section)));
+    // radiation and logging are flat tabs, every compat becomes one collapsed group inside the compat tab
+    private static void place(Entry entry, Map<String, ConfigCategory.Builder> categories, Map<String, OptionGroup.Builder> groups) {
+        String[] path = entry.section().split("\\.");
+        ConfigCategory.Builder category = categories.computeIfAbsent(path[0], YaclConfigScreen::category);
+        if (!path[0].equals("compat")) {
+            category.option(build(entry, ""));
+            return;
+        }
+        String subsection = path.length > 2 ? path[2] : "";
+        groups.computeIfAbsent(path[1], id -> OptionGroup.createBuilder().name(Component.literal(COMPAT_NAMES.getOrDefault(id, pretty(id)))))
+                .option(build(entry, subsection));
     }
 
-    private static Option<?> build(Entry entry) {
+    private static ConfigCategory.Builder category(String name) {
+        ConfigCategory.Builder builder = ConfigCategory.createBuilder().name(Component.literal(pretty(name)));
+        if (name.equals("compat")) builder.tooltip(Component.literal("One group per supported mod. Switching a compat off applies to its mixins after a restart."));
+        return builder;
+    }
+
+    private static Option<?> build(Entry entry, String subsection) {
         ModConfigSpec.ConfigValue<?> value = entry.value();
-        if (value instanceof ModConfigSpec.BooleanValue bool) return typed(entry, bool, o -> TickBoxControllerBuilder.create(o));
+        if (value instanceof ModConfigSpec.BooleanValue bool) return typed(entry, subsection, bool, o -> TickBoxControllerBuilder.create(o));
         if (value instanceof ModConfigSpec.IntValue integer) {
-            return typed(entry, integer, o -> IntegerFieldControllerBuilder.create(o).range(entry.min().intValue(), entry.max().intValue()));
+            return typed(entry, subsection, integer, o -> IntegerFieldControllerBuilder.create(o).range(entry.min().intValue(), entry.max().intValue()));
         }
         if (value instanceof ModConfigSpec.DoubleValue decimal) {
-            return typed(entry, decimal, o -> DoubleFieldControllerBuilder.create(o).range(entry.min().doubleValue(), entry.max().doubleValue()));
+            return typed(entry, subsection, decimal, o -> DoubleFieldControllerBuilder.create(o).range(entry.min().doubleValue(), entry.max().doubleValue()));
         }
         @SuppressWarnings("unchecked")
         ModConfigSpec.ConfigValue<String> text = (ModConfigSpec.ConfigValue<String>) value;
         if (entry.choices() != null) {
-            return typed(entry, text, o -> CyclingListControllerBuilder.create(o).values(entry.choices()).valueFormatter(v -> Component.literal(v == null ? "" : v)));
+            return typed(entry, subsection, text, o -> CyclingListControllerBuilder.create(o).values(entry.choices()).valueFormatter(v -> Component.literal(v == null ? "" : v)));
         }
-        return typed(entry, text, o -> StringControllerBuilder.create(o));
+        return typed(entry, subsection, text, o -> StringControllerBuilder.create(o));
     }
 
-    private static <T> Option<T> typed(Entry entry, ModConfigSpec.ConfigValue<T> value,
+    private static <T> Option<T> typed(Entry entry, String subsection, ModConfigSpec.ConfigValue<T> value,
             java.util.function.Function<Option<T>, dev.isxander.yacl3.api.controller.ControllerBuilder<T>> controller) {
         return Option.<T>createBuilder()
-                .name(Component.literal(pretty(entry.key())))
+                .name(Component.literal((subsection.isEmpty() ? "" : pretty(subsection) + ": ") + pretty(entry.key())))
                 .description(OptionDescription.of(Component.literal(entry.comment())))
                 .binding(value.getDefault(), safeGet(value), safeSet(value))
                 .controller(controller)
@@ -97,7 +124,7 @@ public final class YaclConfigScreen {
 
     // one save writes the whole spec file
     private static void save() {
-        NrcConfig.DEBUG.save();
+        NrcConfig.LOG_LEVEL.save();
         Settings.reload();
         if (ServerEvents.isServerRunning()) ModuleRegistry.refreshAll();
     }

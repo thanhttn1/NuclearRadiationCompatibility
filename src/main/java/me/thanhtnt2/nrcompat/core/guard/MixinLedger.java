@@ -5,6 +5,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import me.thanhtnt2.nrcompat.core.Log;
+
 public final class MixinLedger {
     private MixinLedger() {}
 
@@ -32,6 +34,7 @@ public final class MixinLedger {
     /** Called by a mixin handler every time it runs. */
     public static void hit(String mixin) {
         HITS.computeIfAbsent(mixin, k -> new AtomicLong()).incrementAndGet();
+        Log.verbose("mixin {} ran", mixin);
     }
 
     public static long hits(String mixin) {

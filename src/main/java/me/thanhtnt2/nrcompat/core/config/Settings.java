@@ -7,16 +7,17 @@ import java.util.stream.Collectors;
 public final class Settings {
     private Settings() {}
 
+    public static volatile String defaultMode = NrcConfig.DEFAULT_MODE.getDefault();
     public static volatile String versionPolicy = NrcConfig.VERSION_POLICY.getDefault();
     public static volatile int errorLimit = NrcConfig.ERROR_LIMIT.getDefault();
-    public static volatile boolean debug = NrcConfig.DEBUG.getDefault();
+    public static volatile String logLevel = NrcConfig.LOG_LEVEL.getDefault();
     public static volatile boolean hbmEnabled = NrcConfig.HBM_ENABLED.getDefault();
-    public static volatile String hbmMode = NrcConfig.HBM_MODE.getDefault();
-    public static volatile String hbmAuthority = NrcConfig.HBM_AUTHORITY.getDefault();
+    public static volatile String hbmMode = resolve(NrcConfig.HBM_MODE.getDefault(), NrcConfig.DEFAULT_MODE.getDefault());
     public static volatile int hbmInterval = NrcConfig.HBM_INTERVAL.getDefault();
     public static volatile double hbmMinRad = NrcConfig.HBM_MIN_RAD.getDefault();
     public static volatile double hbmBqPerRad = NrcConfig.HBM_BQ_PER_RAD.getDefault();
     public static volatile String hbmIsotope = NrcConfig.HBM_ISOTOPE.getDefault();
+    public static volatile String hbmAuthority = NrcConfig.HBM_AUTHORITY.getDefault();
     public static volatile boolean hbmNrToHbm = NrcConfig.HBM_NR_TO_HBM.getDefault();
     public static volatile double hbmNrToHbmCap = NrcConfig.HBM_NR_TO_HBM_CAP.getDefault();
     public static volatile int hbmNrRange = NrcConfig.HBM_NR_RANGE.getDefault();
@@ -34,11 +35,13 @@ public final class Settings {
     public static volatile boolean contentBindings = NrcConfig.CONTENT_BINDINGS.getDefault();
     public static volatile double contentItemBqPerRad = NrcConfig.CONTENT_ITEM_BQ_PER_RAD.getDefault();
     public static volatile boolean spaceEnabled = NrcConfig.SPACE_ENABLED.getDefault();
+    public static volatile boolean spaceIsotopes = NrcConfig.SPACE_ISOTOPES.getDefault();
     public static volatile double spaceAmbientScale = NrcConfig.SPACE_AMBIENT_SCALE.getDefault();
     public static volatile String spaceNamespace = NrcConfig.SPACE_NAMESPACE.getDefault();
     public static volatile boolean mekEnabled = NrcConfig.MEK_ENABLED.getDefault();
+    public static volatile String mekMode = resolve(NrcConfig.MEK_MODE.getDefault(), NrcConfig.DEFAULT_MODE.getDefault());
     public static volatile double mekSvScale = NrcConfig.MEK_SV_SCALE.getDefault();
-    public static volatile String mekDamageAuthority = NrcConfig.MEK_DAMAGE_AUTHORITY.getDefault();
+    public static volatile String mekIsotope = NrcConfig.MEK_ISOTOPE.getDefault();
     public static volatile boolean cnEnabled = NrcConfig.CN_ENABLED.getDefault();
     public static volatile boolean cnItemBindings = NrcConfig.CN_ITEM_BINDINGS.getDefault();
     public static volatile boolean cnBiomeMirror = NrcConfig.CN_BIOME_MIRROR.getDefault();
@@ -52,6 +55,15 @@ public final class Settings {
     public static volatile double crownsMinActivity = NrcConfig.CROWNS_MIN_ACTIVITY.getDefault();
     public static volatile int crownsMaxSources = NrcConfig.CROWNS_MAX_SOURCES.getDefault();
     public static volatile String crownsIsotope = NrcConfig.CROWNS_ISOTOPE.getDefault();
+    public static volatile boolean acEnabled = NrcConfig.AC_ENABLED.getDefault();
+    public static volatile String acMode = resolve(NrcConfig.AC_MODE.getDefault(), NrcConfig.DEFAULT_MODE.getDefault());
+    public static volatile int acInterval = NrcConfig.AC_INTERVAL.getDefault();
+    public static volatile double acBqPerLevel = NrcConfig.AC_BQ_PER_LEVEL.getDefault();
+    public static volatile boolean acItemBindings = NrcConfig.AC_ITEM_BINDINGS.getDefault();
+    public static volatile double acBqPerChance = NrcConfig.AC_BQ_PER_CHANCE.getDefault();
+    public static volatile boolean acHazmat = NrcConfig.AC_HAZMAT.getDefault();
+    public static volatile double acHazmatProtection = NrcConfig.AC_HAZMAT_PROTECTION.getDefault();
+    public static volatile String acIsotope = NrcConfig.AC_ISOTOPE.getDefault();
     public static volatile boolean optEnabled = NrcConfig.OPT_ENABLED.getDefault();
     public static volatile int optRadiusCap = NrcConfig.OPT_RADIUS_CAP.getDefault();
     public static volatile int optMutationNth = NrcConfig.OPT_MUTATION_NTH.getDefault();
@@ -59,16 +71,17 @@ public final class Settings {
     public static volatile Set<String> optSkippedNamespaceSet = Set.of();
 
     public static void reload() {
+        defaultMode = NrcConfig.DEFAULT_MODE.get();
         versionPolicy = NrcConfig.VERSION_POLICY.get();
         errorLimit = NrcConfig.ERROR_LIMIT.get();
-        debug = NrcConfig.DEBUG.get();
+        logLevel = NrcConfig.LOG_LEVEL.get();
         hbmEnabled = NrcConfig.HBM_ENABLED.get();
-        hbmMode = NrcConfig.HBM_MODE.get();
-        hbmAuthority = NrcConfig.HBM_AUTHORITY.get();
+        hbmMode = resolve(NrcConfig.HBM_MODE.get(), NrcConfig.DEFAULT_MODE.get());
         hbmInterval = NrcConfig.HBM_INTERVAL.get();
         hbmMinRad = NrcConfig.HBM_MIN_RAD.get();
         hbmBqPerRad = NrcConfig.HBM_BQ_PER_RAD.get();
         hbmIsotope = NrcConfig.HBM_ISOTOPE.get();
+        hbmAuthority = NrcConfig.HBM_AUTHORITY.get();
         hbmNrToHbm = NrcConfig.HBM_NR_TO_HBM.get();
         hbmNrToHbmCap = NrcConfig.HBM_NR_TO_HBM_CAP.get();
         hbmNrRange = NrcConfig.HBM_NR_RANGE.get();
@@ -86,11 +99,13 @@ public final class Settings {
         contentBindings = NrcConfig.CONTENT_BINDINGS.get();
         contentItemBqPerRad = NrcConfig.CONTENT_ITEM_BQ_PER_RAD.get();
         spaceEnabled = NrcConfig.SPACE_ENABLED.get();
+        spaceIsotopes = NrcConfig.SPACE_ISOTOPES.get();
         spaceAmbientScale = NrcConfig.SPACE_AMBIENT_SCALE.get();
         spaceNamespace = NrcConfig.SPACE_NAMESPACE.get();
         mekEnabled = NrcConfig.MEK_ENABLED.get();
+        mekMode = resolve(NrcConfig.MEK_MODE.get(), NrcConfig.DEFAULT_MODE.get());
         mekSvScale = NrcConfig.MEK_SV_SCALE.get();
-        mekDamageAuthority = NrcConfig.MEK_DAMAGE_AUTHORITY.get();
+        mekIsotope = NrcConfig.MEK_ISOTOPE.get();
         cnEnabled = NrcConfig.CN_ENABLED.get();
         cnItemBindings = NrcConfig.CN_ITEM_BINDINGS.get();
         cnBiomeMirror = NrcConfig.CN_BIOME_MIRROR.get();
@@ -104,10 +119,24 @@ public final class Settings {
         crownsMinActivity = NrcConfig.CROWNS_MIN_ACTIVITY.get();
         crownsMaxSources = NrcConfig.CROWNS_MAX_SOURCES.get();
         crownsIsotope = NrcConfig.CROWNS_ISOTOPE.get();
+        acEnabled = NrcConfig.AC_ENABLED.get();
+        acMode = resolve(NrcConfig.AC_MODE.get(), NrcConfig.DEFAULT_MODE.get());
+        acInterval = NrcConfig.AC_INTERVAL.get();
+        acBqPerLevel = NrcConfig.AC_BQ_PER_LEVEL.get();
+        acItemBindings = NrcConfig.AC_ITEM_BINDINGS.get();
+        acBqPerChance = NrcConfig.AC_BQ_PER_CHANCE.get();
+        acHazmat = NrcConfig.AC_HAZMAT.get();
+        acHazmatProtection = NrcConfig.AC_HAZMAT_PROTECTION.get();
+        acIsotope = NrcConfig.AC_ISOTOPE.get();
         optEnabled = NrcConfig.OPT_ENABLED.get();
         optRadiusCap = NrcConfig.OPT_RADIUS_CAP.get();
         optMutationNth = NrcConfig.OPT_MUTATION_NTH.get();
         optSkippedNamespaces = NrcConfig.OPT_SKIPPED_NAMESPACES.get();
         optSkippedNamespaceSet = Arrays.stream(optSkippedNamespaces.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    // a compat set to INHERIT follows radiation.defaultMode
+    private static String resolve(String own, String fallback) {
+        return "INHERIT".equals(own) ? fallback : own;
     }
 }

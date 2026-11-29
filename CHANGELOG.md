@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- Alex's Caves support (NeoForge 1.21.1 port). Players with the Irradiated effect get a Nuclear Radiation source, the hazmat suit protects against Nuclear Radiation, and in `NR_ONLY` mode the effect and the radioactive items stop dealing their own damage and use Nuclear Radiation bindings instead.
+- The config was rebuilt. Tabs: Radiation (shared settings, renamed from General), Compat (one collapsed group per mod, searchable in YACL) and Logging.
+- Radiation mode is now set per compat. `radiation.defaultMode` is what a compat uses while it is set to `INHERIT`. It no longer lives inside the HBM section, so HBM does not have to be installed to change it.
+- Mekanism `damageAuthority` was removed. `radiationMode` replaces it: `NR_ONLY` skips Mekanism's own damage, `MIRROR` keeps it.
+- NTM Space has its own `registerIsotopes` switch.
+- Logging level `VERBOSE` added above `DEBUG`. It logs every pass, guard result and mixin call.
+- Mixin switches now follow the `enabled` options of the normal config, `config/nuclearradiationcompatibility-mixins.properties` is no longer used and can be deleted. A restart is needed for them.
+- README explains the calibration formula.
+- The config file layout changed. Old values are not carried over, the file is rewritten with defaults on the first start.
+
 ## 1.1.0
 
 - Create Nuclear support: the radioactive items and irradiated biomes Create Nuclear defines now reach Nuclear Radiation (item bindings, biome sources).

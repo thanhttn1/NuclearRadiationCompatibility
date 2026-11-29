@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
@@ -78,6 +79,7 @@ public final class CrownsBridge extends GuardedModule {
         BlockPos pos = assembly.getBlockPos();
         long now = level.getGameTime();
         if ((now + pos.asLong()) % Settings.crownsInterval != 0) return;
+        Log.verbose("[crowns] assembly update at {}", pos);
         guarded(() -> update(level, pos, assembly, now));
     }
 

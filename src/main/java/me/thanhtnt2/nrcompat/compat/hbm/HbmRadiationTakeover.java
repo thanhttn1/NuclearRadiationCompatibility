@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
@@ -172,6 +173,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
     }
 
     private void pass(MinecraftServer server) throws Exception {
+        Log.verbose("[hbm takeover] pass at tick {}", server.getTickCount());
         for (Map.Entry<ResourceKey<Level>, Map<Long, Cell>> dimension : cells.entrySet()) {
             ServerLevel level = server.getLevel(dimension.getKey());
             if (level == null) continue;
@@ -402,7 +404,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
             lines.add(String.format(java.util.Locale.ROOT, "Section radiation at you: %.2f RAD/s, NR source: %s", section,
                     cell == null || cell.source == null ? "none" : String.format(java.util.Locale.ROOT, "%.3e Bq", cell.sourceBq)));
             lines.add("HBM dose suppressed for you: true (Nuclear Radiation does the damage)");
-            lines.addAll(me.thanhtnt2.nrcompat.core.nr.DoseCalibration.report("hbm.bqPerHbmRad", section, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
+            lines.addAll(me.thanhtnt2.nrcompat.core.nr.DoseCalibration.report("compat.hbm.bqPerHbmRad", section, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
             return lines;
         } catch (ReflectiveOperationException e) {
             return List.of("error: " + e);

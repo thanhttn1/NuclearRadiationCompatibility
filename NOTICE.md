@@ -6,3 +6,4 @@
 - **HBM's Nuclear Tech Mod (Continuum port)** and **NTM Space Continuum** by the Warfactory-Official team. Only reached through reflection, nothing is copied.
 - **Mekanism** by the Mekanism team. Only reached through reflection, nothing is copied.
 - **Create Nuclear** and **Create: CROWNS**. Only reached through reflection, nothing is copied.
+- **Alex's Caves** by AlexModGuy and its NeoForge 1.21.1 port by TysonTheEmber. Only reached through reflection and mixins, nothing is copied.

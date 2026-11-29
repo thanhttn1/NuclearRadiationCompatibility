@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
@@ -103,6 +104,7 @@ public final class CreateNuclearBridge extends GuardedModule {
     }
 
     private void pass(MinecraftServer server) throws Exception {
+        Log.verbose("[createnuclear] pass at tick {}", server.getTickCount());
         mirrors.beginPass();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.isSpectator()) continue;
@@ -125,7 +127,7 @@ public final class CreateNuclearBridge extends GuardedModule {
             double value = biomeValueAt(player.serverLevel(), player);
             List<String> lines = new ArrayList<>();
             lines.add("Create Nuclear biome value here: " + value + ", mirror source: " + (mirrors.bqOf(player.getUUID()) > 0.0D ? String.format("%.3e Bq", mirrors.bqOf(player.getUUID())) : "none"));
-            lines.add(String.format("Nuclear Radiation measures %.2f Sv/h at your feet (smoothed). Change createnuclear.biomeBqPerValue to scale it.", nr.ambientSvPerHour(player)));
+            lines.add(String.format("Nuclear Radiation measures %.2f Sv/h at your feet (smoothed). Change compat.create_nuclear.biomeBqPerValue to scale it.", nr.ambientSvPerHour(player)));
             return lines;
         } catch (ReflectiveOperationException e) {
             return List.of("error: " + e);

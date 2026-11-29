@@ -18,6 +18,10 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String SERVER_LEVEL = "Lnet/minecraft/server/level/ServerLevel;";
 
     private static final String HBM_RADIATION = "com.hbm.handler.radiation.RadiationSystemNT";
+    private static final String AC_EFFECT = "com.github.alexmodguy.alexscaves.server.potion.IrradiatedEffect";
+    private static final String AC_ITEM = "com.github.alexmodguy.alexscaves.server.item.RadioactiveItem";
+    private static final String AC_BLOCK_ITEM = "com.github.alexmodguy.alexscaves.server.item.RadioactiveBlockItem";
+    private static final String INVENTORY_TICK = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;" + ENTITY + "IZ)V";
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
 
     /** What one mixin needs: switch, target class, required methods and a test for "already done by the original mod". */
@@ -28,30 +32,36 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final BooleanSupplier CROWNS_NATIVE = NativeChecks::crowns;
     private static final BooleanSupplier NEVER = () -> false;
 
-    private static final Map<String, Rule> RULES = Map.of(
-            "HbmRadiationSystemMixin", new Rule(EarlyConfig.HBM_TAKEOVER, HBM_RADIATION, List.of(
+    private static final Map<String, Rule> RULES = Map.ofEntries(
+            Map.entry("HbmRadiationSystemMixin", new Rule(EarlyConfig.HBM, HBM_RADIATION, List.of(
                     new Method("getRadForCoord", "(" + SERVER_LEVEL + POS + ")D"),
                     new Method("setRadForCoord", "(" + SERVER_LEVEL + POS + "D)V"),
                     new Method("incrementRad", "(" + SERVER_LEVEL + POS + "DD)V"),
                     new Method("decrementRad", "(" + SERVER_LEVEL + POS + "D)V"),
-                    new Method("tickServer", "(Lnet/minecraft/server/MinecraftServer;)V")), HBM_NATIVE),
-            "HbmRadImmuneMixin", new Rule(EarlyConfig.HBM_IMMUNITY, "com.hbm.util.ContaminationUtil", List.of(
-                    new Method("isRadImmune", "(" + ENTITY + ")Z")), HBM_NATIVE),
-            "MekRadiationLevelMixin", new Rule(EarlyConfig.MEKANISM_BRIDGE, MEK_MANAGER, List.of(
+                    new Method("tickServer", "(Lnet/minecraft/server/MinecraftServer;)V")), HBM_NATIVE)),
+            Map.entry("HbmRadImmuneMixin", new Rule(EarlyConfig.HBM, "com.hbm.util.ContaminationUtil", List.of(
+                    new Method("isRadImmune", "(" + ENTITY + ")Z")), HBM_NATIVE)),
+            Map.entry("MekRadiationLevelMixin", new Rule(EarlyConfig.MEKANISM, MEK_MANAGER, List.of(
                     new Method("getRadiationLevel", "(" + ENTITY + ")D"),
-                    new Method("getRadiationLevelAndMaxMagnitude", "(" + ENTITY + ")Lmekanism/common/lib/radiation/LevelAndMaxMagnitude;")), MEK_NATIVE),
-            "MekRadiationEntityMixin", new Rule(EarlyConfig.MEKANISM_BRIDGE, "mekanism.common.lib.radiation.capability.RadiationEntity", List.of(
-                    new Method("update", "()V")), MEK_NATIVE),
-            "CrownsAssemblyTickMixin", new Rule(EarlyConfig.CROWNS_BRIDGE, "com.rae.crowns.content.nuclear.fuel_assembly.AssemblyBlockEntity", List.of(
+                    new Method("getRadiationLevelAndMaxMagnitude", "(" + ENTITY + ")Lmekanism/common/lib/radiation/LevelAndMaxMagnitude;")), MEK_NATIVE)),
+            Map.entry("MekRadiationEntityMixin", new Rule(EarlyConfig.MEKANISM, "mekanism.common.lib.radiation.capability.RadiationEntity", List.of(
+                    new Method("update", "()V")), MEK_NATIVE)),
+            Map.entry("CrownsAssemblyTickMixin", new Rule(EarlyConfig.CROWNS, "com.rae.crowns.content.nuclear.fuel_assembly.AssemblyBlockEntity", List.of(
                     new Method("tick", "()V"),
-                    new Method("getRadioactiveActivity", "()F")), CROWNS_NATIVE),
-            "NrNearbyRadiusCapMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityDoseProcessor", List.of(
+                    new Method("getRadioactiveActivity", "()F")), CROWNS_NATIVE)),
+            Map.entry("NrNearbyRadiusCapMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityDoseProcessor", List.of(
                     new Method("computeNearbyEntities", "(" + SERVER_LEVEL + LIVING + "DDLigentuman/nr/api/shielding/ArmorProtectionRegistry$Protection;J)"
-                            + "Ligentuman/nr/radiation/simulation/entity/EntityDoseProcessor$Dose;")), NEVER),
-            "NrMutationThrottleMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.recipe.MutationRecipe", List.of(
-                    new Method("matchesEntity", "(" + LIVING + ")Z")), NEVER),
-            "NrEntityIgnoreMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityIgnoreFilter", List.of(
-                    new Method("shouldSkip", "(" + LIVING + ")Z")), NEVER));
+                            + "Ligentuman/nr/radiation/simulation/entity/EntityDoseProcessor$Dose;")), NEVER)),
+            Map.entry("NrMutationThrottleMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.recipe.MutationRecipe", List.of(
+                    new Method("matchesEntity", "(" + LIVING + ")Z")), NEVER)),
+            Map.entry("NrEntityIgnoreMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityIgnoreFilter", List.of(
+                    new Method("shouldSkip", "(" + LIVING + ")Z")), NEVER)),
+            Map.entry("AcIrradiatedEffectMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_EFFECT, List.of(
+                    new Method("applyEffectTick", "(" + LIVING + "I)Z")), NEVER)),
+            Map.entry("AcRadioactiveItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_ITEM, List.of(
+                    new Method("inventoryTick", INVENTORY_TICK)), NEVER)),
+            Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
+                    new Method("inventoryTick", INVENTORY_TICK)), NEVER)));
 
     @Override
     public void onLoad(String mixinPackage) {}
@@ -67,7 +77,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         Rule rule = RULES.get(simpleName);
         if (rule == null) return reject(simpleName, "no rule registered, refusing to apply an unknown mixin");
         try {
-            if (!EarlyConfig.get(rule.switchKey())) return reject(simpleName, "early switch '" + rule.switchKey() + "' is off");
+            if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
             String shapeProblem = TargetShape.firstProblem(rule.target(), rule.methods());
             if (!shapeProblem.isEmpty()) return reject(simpleName, shapeProblem);
             if (rule.nativeCompat().getAsBoolean()) return reject(simpleName, "the original mod already ships this compat");

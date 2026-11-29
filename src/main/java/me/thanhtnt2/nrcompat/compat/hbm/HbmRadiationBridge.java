@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import me.thanhtnt2.nrcompat.api.event.ForeignSourceBridgeEvent;
 import me.thanhtnt2.nrcompat.compat.ntmspace.NtmSpaceAmbient;
+import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
@@ -119,6 +120,7 @@ public final class HbmRadiationBridge extends GuardedModule {
     }
 
     private void pass(MinecraftServer server) throws Exception {
+        Log.verbose("[hbm bridge] pass at tick {}", server.getTickCount());
         mirrors.values().forEach(m -> m.seen = false);
         topUps.values().forEach(t -> t.seen = false);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -256,7 +258,7 @@ public final class HbmRadiationBridge extends GuardedModule {
             lines.add("NR mirror: " + (mirror == null ? "none" : String.format(Locale.ROOT, "%.3e Bq", mirror.bq)));
             lines.add("HBM top-up from NR: " + (topUp == null ? "none" : String.format(Locale.ROOT, "%.2f RAD/s", topUp.rad)));
             lines.add("HBM dose suppressed for you: " + suppressesDose(player));
-            if (mirror != null) lines.addAll(DoseCalibration.report("hbm.bqPerHbmRad", used, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
+            if (mirror != null) lines.addAll(DoseCalibration.report("compat.hbm.bqPerHbmRad", used, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
             return lines;
         } catch (ReflectiveOperationException e) {
             return List.of("error: " + e);

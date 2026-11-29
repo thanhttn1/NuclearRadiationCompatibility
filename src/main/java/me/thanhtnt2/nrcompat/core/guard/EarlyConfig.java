@@ -1,63 +1,49 @@
 package me.thanhtnt2.nrcompat.core.guard;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Properties;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class EarlyConfig {
     private EarlyConfig() {}
 
-    public static final String HBM_TAKEOVER = "hbmTakeover";
-    public static final String HBM_IMMUNITY = "hbmImmunity";
-    public static final String MEKANISM_BRIDGE = "mekanismBridge";
-    public static final String NR_OPTIMIZATIONS = "nrOptimizations";
-    public static final String CROWNS_BRIDGE = "crownsBridge";
-    public static final String[] KEYS = {HBM_TAKEOVER, HBM_IMMUNITY, MEKANISM_BRIDGE, NR_OPTIMIZATIONS, CROWNS_BRIDGE};
+    public static final String HBM = "compat.hbm.enabled";
+    public static final String MEKANISM = "compat.mekanism.enabled";
+    public static final String CROWNS = "compat.crowns.enabled";
+    public static final String ALEXS_CAVES = "compat.alexs_caves.enabled";
+    public static final String NR_OPTIMIZATIONS = "compat.nr_optimizations.enabled";
 
-    private static final Path FILE = Path.of("config", "nuclearradiationcompatibility-mixins.properties");
-    private static final Properties PROPS = new Properties();
+    private static final Path FILE = Path.of("config", "nuclearradiationcompatibility-common.toml");
+    private static final Map<String, String> VALUES = new HashMap<>();
     private static boolean loaded = false;
 
+    // mixins are chosen before the config system starts, so the TOML file is read directly
     private static synchronized void load() {
         if (loaded) return;
         loaded = true;
-        if (Files.exists(FILE)) {
-            try (InputStream in = Files.newInputStream(FILE)) {
-                PROPS.load(in);
-            } catch (IOException ignored) {
-                // unreadable file: defaults are used
-            }
-        }
-        boolean missing = false;
-        for (String key : KEYS) {
-            if (PROPS.containsKey(key)) continue;
-            PROPS.setProperty(key, "true");
-            missing = true;
-        }
-        if (missing || !Files.exists(FILE)) save();
-    }
-
-    public static synchronized boolean get(String key) {
-        load();
-        return Boolean.parseBoolean(PROPS.getProperty(key, "true"));
-    }
-
-    public static synchronized void set(String key, boolean value) {
-        load();
-        PROPS.setProperty(key, Boolean.toString(value));
-    }
-
-    public static synchronized void save() {
+        if (!Files.exists(FILE)) return;
         try {
-            Files.createDirectories(FILE.getParent());
-            try (OutputStream out = Files.newOutputStream(FILE)) {
-                PROPS.store(out, "Nuclear Radiation Compatibility - mixin switches (restart the game after editing)");
+            String table = "";
+            for (String raw : Files.readAllLines(FILE)) {
+                String line = raw.strip();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                if (line.startsWith("[") && line.endsWith("]")) {
+                    table = line.substring(1, line.length() - 1).strip();
+                    continue;
+                }
+                int equals = line.indexOf('=');
+                if (equals <= 0) continue;
+                VALUES.put(table + "." + line.substring(0, equals).strip(), line.substring(equals + 1).strip());
             }
-        } catch (IOException ignored) {
-            // read-only folder: nothing to do
+        } catch (IOException | RuntimeException ignored) {
+            // unreadable file: everything counts as enabled
         }
+    }
+
+    public static synchronized boolean enabled(String key) {
+        load();
+        return !"false".equals(VALUES.get(key));
     }
 }

@@ -2,7 +2,7 @@
 
 Compatibility and optimisation addon for [Nuclear Radiation](https://github.com/igentuman/Nuclear-Radiation) by igentuman.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS and YACL are optional.
+Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves and YACL are optional.
 
 **Nuclear Radiation is required.** Without it this mod does nothing, and the game warns about the missing dependency when it starts.
 
@@ -13,6 +13,7 @@ Makes radiation and nuclear mods work together with Nuclear Radiation instead of
 ## Supported features
 
 **HBM's Nuclear Tech Mod / NTM Space Continuum**
+- Radiation mode is set per compat (`radiationMode`), or follows `radiation.defaultMode`.
 - `MIRROR` mode: each mod keeps its own simulation. The HBM radiation at a player is mirrored into Nuclear Radiation, strong Nuclear Radiation sources raise HBM's chunk radiation a little so HBM geigers agree, and HBM's dose is switched off where the bridge covers the player.
 - `NR_ONLY` mode (recommend): Nuclear Radiation does all radiation work. HBM keeps writing and reading radiation, the values are kept per 16x16x16 section and sent to Nuclear Radiation as sources. HBM's own simulation is skipped. Radiation spreads between sections and still kills grass and leaves through HBM's block decay.
 - HBM elements Nuclear Radiation lacks (Tc-99, Xe-135, Au-198, Pb-209, At-209, Ra-226, Ac-227, Schrabidium, Ghiorsium, Balefire) are added to it, and HBM items get a binding in `NR_ONLY` mode.
@@ -28,18 +29,36 @@ Makes radiation and nuclear mods work together with Nuclear Radiation instead of
 **Create: CROWNS**
 - Running fuel assemblies become Nuclear Radiation sources, so standing next to a reactor is dangerous.
 
+**Alex's Caves (NeoForge 1.21.1 port)**
+- A player carrying the Irradiated effect gets a Nuclear Radiation source that follows them, strength per effect level.
+- `NR_ONLY` mode: the effect stays as a status marker but no longer deals its own damage, and the radioactive items (uranium, waste, fissile core ...) get a Nuclear Radiation binding instead of rolling the effect from the inventory.
+- The hazmat suit protects against Nuclear Radiation.
+
 **Nuclear Radiation**
 - Radius cap for the entity scan, throttled mutation checks, entity filter by mod id or entity tag.
 
 ## Safety checks
 
-A module only starts when its target looks the way it was written for: required mods present, target methods exist, the original mod does not already ship the same compat, mixins applied. If a mod updates and something changed, the module turns itself off and `/nrc status` tells why. A module that keeps throwing errors also turns itself off, `/nrc reenable <module>` brings it back.
+A compat only starts when its target looks the way it was written for. If a mod updates and something changed, it turns itself off and `/nrc status` tells why. A compat that keeps throwing errors also turns itself off, `/nrc reenable <module>` brings it back. Turning a compat off in the config also keeps its mixins from being applied after the next restart.
 
-Mixin switches are in `config/nuclearradiationcompatibility-mixins.properties` and need a restart. Everything else is in the normal config and can be changed in game.
+## Config
 
-## Config basics
+Open it from the mod list (YACL gives a search bar) or edit `config/nuclearradiationcompatibility-common.toml`.
 
-Mirror strength is RAD/s of the other mod times `bqPerHbmRad`, and 1 RAD/s is 36 Sv/h. Stand still for about 10 seconds and run `/nrc radstatus`: it shows the expected dose, what Nuclear Radiation measures and the value to put in the config when they differ. Every other option has a comment in the config file and a tooltip in the YACL screen.
+- **Radiation**: `defaultMode` (`NR_ONLY` or `MIRROR`) for every compat that is set to `INHERIT`, plus the version policy and the error limit.
+- **Compat**: one group per supported mod with its own `enabled`, its own `radiationMode` where the mod has radiation of its own (HBM, Mekanism, Alex's Caves) and its own calibration values. Nothing here needs the other mods to be installed.
+- **Logging**: `NORMAL`, `DEBUG` (what the compats decide) or `VERBOSE` (every line, only for bug reports).
+
+## Radiation maths
+
+Nuclear Radiation measures in Sv/h, HBM in RAD/s, and 1 RAD/s equals 36 Sv/h. A compat makes a Nuclear Radiation source of `foreign value x calibration` Bq. When you do not use `NR_ONLY`, or the other mod's numbers feel off, tune the calibration:
+
+```
+expected Sv/h = foreign RAD/s x 36
+new calibration = current calibration x expected Sv/h / measured Sv/h
+```
+
+For HBM the calibration is `bqPerHbmRad`. Stand still for about 10 seconds and run `/nrc radstatus`: it prints the expected dose, what Nuclear Radiation measures and the suggested value. Mods without a RAD/s value (Create Nuclear `biomeBqPerValue`, CROWNS `bqPerActivity`, Alex's Caves `bqPerEffectLevel`) use the same idea with the Sv/h you want: `new = current x wanted / measured`.
 
 ## Datapack hooks
 

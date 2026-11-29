@@ -23,6 +23,9 @@ config="${mod_id}.mekanism.mixins.json"
 config="${mod_id}.crowns.mixins.json"
 
 [[mixins]]
+config="${mod_id}.alexscaves.mixins.json"
+
+[[mixins]]
 config="${mod_id}.nuclearradiation.mixins.json"
 
 [[dependencies.${mod_id}]]
@@ -76,6 +79,13 @@ side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="crowns"
+type="optional"
+versionRange="[2.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="alexscaves"
 type="optional"
 versionRange="[2.0,)"
 ordering="AFTER"

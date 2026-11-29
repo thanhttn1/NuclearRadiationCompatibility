@@ -50,7 +50,7 @@ public final class MekanismBridge extends GuardedModule {
 
     @Override
     protected void probe() {
-        nr = new NrAccess(Settings.hbmIsotope);
+        nr = new NrAccess(Settings.mekIsotope);
         Class<?> record = Reflect.cls("mekanism.common.lib.radiation.LevelAndMaxMagnitude");
         try {
             levelAndMaxConstructor = record.getConstructor(double.class, double.class);
@@ -86,6 +86,6 @@ public final class MekanismBridge extends GuardedModule {
     }
 
     public boolean blocksMekanismDamage() {
-        return isActive() && "NR".equals(Settings.mekDamageAuthority);
+        return isActive() && "NR_ONLY".equals(Settings.mekMode);
     }
 }
