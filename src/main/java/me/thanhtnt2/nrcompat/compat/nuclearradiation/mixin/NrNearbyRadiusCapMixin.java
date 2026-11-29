@@ -5,6 +5,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
+import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.compat.nuclearradiation.NrOptimizations;
 
 @Pseudo
@@ -15,6 +16,7 @@ public abstract class NrNearbyRadiusCapMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;inflate(D)Lnet/minecraft/world/phys/AABB;", remap = true),
             index = 0, require = 0, remap = false)
     private static double nrc$capRadius(double radius) {
+        MixinLedger.hit("NrNearbyRadiusCapMixin");
         try {
             return NrOptimizations.INSTANCE.cappedRadius(radius);
         } catch (Throwable t) {

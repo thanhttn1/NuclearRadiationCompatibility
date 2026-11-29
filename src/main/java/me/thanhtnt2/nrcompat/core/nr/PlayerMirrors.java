@@ -1,0 +1,116 @@
+package me.thanhtnt2.nrcompat.core.nr;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+
+public final class PlayerMirrors {
+    private static final double MOVE_LIMIT_SQ = 9.0D;
+    private static final double CHANGE_LIMIT = 0.1D;
+
+    private static final class Mirror {
+        ResourceKey<Level> dimension;
+        UUID id;
+        Object source;
+        BlockPos pos;
+        double bq;
+        boolean seen;
+    }
+
+    private final String ledgerName;
+    private final NrAccess nr;
+    private final Map<UUID, Mirror> mirrors = new LinkedHashMap<>();
+    private boolean ledgerDirty;
+
+    public PlayerMirrors(String ledgerName, NrAccess nr) {
+        this.ledgerName = ledgerName;
+        this.nr = nr;
+    }
+
+    public void beginPass() {
+        mirrors.values().forEach(m -> m.seen = false);
+    }
+
+    // a source follows the player after 3 blocks, strength changes under 10% are not worth an NR refresh
+    public void apply(ServerLevel level, ServerPlayer player, double bq) throws ReflectiveOperationException {
+        Mirror mirror = mirrors.get(player.getUUID());
+        BlockPos pos = player.blockPosition();
+        if (mirror != null && (mirror.dimension != level.dimension() || mirror.pos.distSqr(pos) > MOVE_LIMIT_SQ)) {
+            drop(level.getServer(), mirror);
+            mirrors.remove(player.getUUID());
+            mirror = null;
+        }
+        if (mirror == null) {
+            mirror = new Mirror();
+            mirror.source = nr.addSource(level, pos, bq);
+            mirror.id = nr.idOf(mirror.source);
+            mirror.dimension = level.dimension();
+            mirror.pos = pos;
+            mirror.bq = bq;
+            mirrors.put(player.getUUID(), mirror);
+            ledgerDirty = true;
+        } else if (Math.abs(bq - mirror.bq) > mirror.bq * CHANGE_LIMIT) {
+            nr.updateSource(level, mirror.source, bq);
+            mirror.bq = bq;
+        }
+        mirror.seen = true;
+    }
+
+    public void endPass(MinecraftServer server) throws IOException {
+        for (Iterator<Mirror> it = mirrors.values().iterator(); it.hasNext();) {
+            Mirror mirror = it.next();
+            if (mirror.seen) continue;
+            it.remove();
+            drop(server, mirror);
+        }
+        if (ledgerDirty) writeLedger(server);
+    }
+
+    public void clear(MinecraftServer server) throws IOException {
+        for (Mirror mirror : new ArrayList<>(mirrors.values())) drop(server, mirror);
+        mirrors.clear();
+        writeLedger(server);
+    }
+
+    public int purgeOrphans(MinecraftServer server) throws IOException, ReflectiveOperationException {
+        return SourceLedger.purge(server, ledgerName, nr);
+    }
+
+    public int size() {
+        return mirrors.size();
+    }
+
+    public double bqOf(UUID player) {
+        Mirror mirror = mirrors.get(player);
+        return mirror == null ? 0.0D : mirror.bq;
+    }
+
+    private void drop(MinecraftServer server, Mirror mirror) {
+        ledgerDirty = true;
+        ServerLevel level = server.getLevel(mirror.dimension);
+        if (level == null) return;
+        try {
+            nr.removeSource(level, mirror.id);
+        } catch (ReflectiveOperationException ignored) {
+            // the orphan ledger removes it on the next start
+        }
+    }
+
+    private void writeLedger(MinecraftServer server) throws IOException {
+        ledgerDirty = false;
+        List<String> lines = new ArrayList<>();
+        mirrors.values().forEach(m -> lines.add(m.dimension.location() + "|" + m.id));
+        SourceLedger.write(server, ledgerName, lines);
+    }
+}

@@ -51,6 +51,21 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue MEK_SV_SCALE;
     public static final ModConfigSpec.ConfigValue<String> MEK_DAMAGE_AUTHORITY;
 
+    public static final ModConfigSpec.BooleanValue CN_ENABLED;
+    public static final ModConfigSpec.BooleanValue CN_ITEM_BINDINGS;
+    public static final ModConfigSpec.BooleanValue CN_BIOME_MIRROR;
+    public static final ModConfigSpec.IntValue CN_INTERVAL;
+    public static final ModConfigSpec.DoubleValue CN_ITEM_BQ_PER_VALUE;
+    public static final ModConfigSpec.DoubleValue CN_BIOME_BQ_PER_VALUE;
+    public static final ModConfigSpec.ConfigValue<String> CN_ISOTOPE;
+
+    public static final ModConfigSpec.BooleanValue CROWNS_ENABLED;
+    public static final ModConfigSpec.IntValue CROWNS_INTERVAL;
+    public static final ModConfigSpec.DoubleValue CROWNS_BQ_PER_ACTIVITY;
+    public static final ModConfigSpec.DoubleValue CROWNS_MIN_ACTIVITY;
+    public static final ModConfigSpec.IntValue CROWNS_MAX_SOURCES;
+    public static final ModConfigSpec.ConfigValue<String> CROWNS_ISOTOPE;
+
     public static final ModConfigSpec.BooleanValue OPT_ENABLED;
     public static final ModConfigSpec.IntValue OPT_RADIUS_CAP;
     public static final ModConfigSpec.IntValue OPT_MUTATION_NTH;
@@ -104,6 +119,23 @@ public final class NrcConfig {
         MEK_SV_SCALE = decimal("svScale", 1.0D, 0.0D, 1000.0D, "Factor from Nuclear Radiation Sv/h to the Mekanism radiation level.");
         MEK_DAMAGE_AUTHORITY = choice("damageAuthority", "NR", List.of("NR", "MEKANISM", "BOTH"),
                 "Who damages the player. NR: only Nuclear Radiation (Mekanism's own damage is skipped, no double damage). MEKANISM: Mekanism too. BOTH: both.");
+
+        section("create_nuclear");
+        CN_ENABLED = bool("enabled", true, "Create Nuclear support. Nuclear Radiation already switches off Create Nuclear's own dose, effect and damage. This module gives Nuclear Radiation the radioactive items and irradiated biomes Create Nuclear defines, so they are not lost.");
+        CN_ITEM_BINDINGS = bool("registerItemBindings", true, "Give every item Create Nuclear marks as radioactive (its radiation registry) a Nuclear Radiation binding. Items Nuclear Radiation already knows are skipped.");
+        CN_BIOME_MIRROR = bool("biomeMirror", true, "A player standing in an irradiated biome of Create Nuclear gets a Nuclear Radiation source at their feet, so the biome hurts through Nuclear Radiation.");
+        CN_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two biome passes.");
+        CN_ITEM_BQ_PER_VALUE = decimal("itemBqPerValue", 1.95E13D, 1.0D, 1.0E30D, "Becquerel of an item binding per point of Create Nuclear radiation value.");
+        CN_BIOME_BQ_PER_VALUE = decimal("biomeBqPerValue", 1.0E14D, 1.0D, 1.0E30D, "Becquerel of the biome source per point of Create Nuclear biome radiation. Check /nrc radstatus and adjust.");
+        CN_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for biome sources and for items with no better match.");
+
+        section("crowns");
+        CROWNS_ENABLED = bool("enabled", true, "Create: CROWNS support. Running fuel assemblies become Nuclear Radiation sources, so a reactor is dangerous to stand next to.");
+        CROWNS_INTERVAL = integer("intervalTicks", 20, 5, 200, "Ticks between two updates of one assembly.");
+        CROWNS_BQ_PER_ACTIVITY = decimal("bqPerActivity", 1.0E12D, 1.0D, 1.0E30D, "Becquerel of an assembly source per point of CROWNS radioactive activity.");
+        CROWNS_MIN_ACTIVITY = decimal("minActivity", 0.001D, 0.0D, 1000.0D, "Assemblies below this activity send nothing to Nuclear Radiation.");
+        CROWNS_MAX_SOURCES = integer("maxSources", 256, 1, 4096, "Most assembly sources alive at once.");
+        CROWNS_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for assembly sources.");
 
         section("nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation.");

@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import me.thanhtnt2.nrcompat.compat.ntmspace.NtmSpaceAmbient;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
+import me.thanhtnt2.nrcompat.core.nr.DoseCalibration;
 import me.thanhtnt2.nrcompat.core.nr.NrAccess;
 import me.thanhtnt2.nrcompat.core.nr.SourceLedger;
 import net.minecraft.core.BlockPos;
@@ -237,6 +239,28 @@ public final class HbmRadiationBridge extends GuardedModule {
     public void onServerStopping(MinecraftServer server) {
         if (nr == null) return;
         guarded(() -> clearAll(server));
+    }
+
+    public List<String> describeAround(ServerPlayer player) {
+        if (!isActive()) return List.of();
+        try {
+            ServerLevel level = player.serverLevel();
+            BlockPos pos = player.blockPosition();
+            double chunk = hbm.radAt(level, pos);
+            double ambient = hbm.ambientFloor(level, pos, player);
+            double used = Math.max(chunk, ambient) * NtmSpaceAmbient.scaleFor(level);
+            Mirror mirror = mirrors.get(player.getUUID());
+            TopUp topUp = topUps.get(player.getUUID());
+            List<String> lines = new ArrayList<>();
+            lines.add(String.format(Locale.ROOT, "HBM RAD/s at you: chunk %.2f, ambient floor %.2f, used %.2f", chunk, ambient, used));
+            lines.add("NR mirror: " + (mirror == null ? "none" : String.format(Locale.ROOT, "%.3e Bq", mirror.bq)));
+            lines.add("HBM top-up from NR: " + (topUp == null ? "none" : String.format(Locale.ROOT, "%.2f RAD/s", topUp.rad)));
+            lines.add("HBM dose suppressed for you: " + suppressesDose(player));
+            if (mirror != null) lines.addAll(DoseCalibration.report("hbm.bqPerHbmRad", used, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
+            return lines;
+        } catch (ReflectiveOperationException e) {
+            return List.of("error: " + e);
+        }
     }
 
     public boolean suppressesDose(Entity entity) {

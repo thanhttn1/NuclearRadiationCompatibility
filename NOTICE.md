@@ -5,3 +5,4 @@
 - **YetAnotherConfigLib** by isXander (LGPL-3.0). Only used as an optional, compile-only dependency for the config screen. It is not bundled.
 - **HBM's Nuclear Tech Mod (Continuum port)** and **NTM Space Continuum** by the Warfactory-Official team. Only reached through reflection, nothing is copied.
 - **Mekanism** by the Mekanism team. Only reached through reflection, nothing is copied.
+- **Create Nuclear** and **Create: CROWNS**. Only reached through reflection, nothing is copied.

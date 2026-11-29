@@ -2,7 +2,11 @@ package me.thanhtnt2.nrcompat.core.command;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 
+import java.util.Locale;
+
 import me.thanhtnt2.nrcompat.api.CompatModule;
+import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
+import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
@@ -11,10 +15,11 @@ import me.thanhtnt2.nrcompat.core.module.ModuleRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class NrcCommands {
-    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin",
+    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin",
             "NrNearbyRadiusCapMixin", "NrMutationThrottleMixin", "NrEntityIgnoreMixin"};
 
     private NrcCommands() {}
@@ -22,6 +27,7 @@ public final class NrcCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("nrc")
                 .requires(source -> source.hasPermission(2))
+                .executes(ctx -> status(ctx.getSource()))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("reenable")
                         .then(Commands.argument("module", StringArgumentType.word()).executes(ctx -> reenable(ctx.getSource(), StringArgumentType.getString(ctx, "module")))))
@@ -49,8 +55,17 @@ public final class NrcCommands {
     }
 
     private static int radiation(CommandSourceStack source) {
-        reply(source, "bridge mirrors: " + HbmRadiationBridge.INSTANCE.mirrorCount() + ", top-ups: " + HbmRadiationBridge.INSTANCE.topUpCount());
-        reply(source, "takeover sections: " + HbmRadiationTakeover.INSTANCE.sectionCount());
+        HbmRadiationBridge bridge = HbmRadiationBridge.INSTANCE;
+        HbmRadiationTakeover takeover = HbmRadiationTakeover.INSTANCE;
+        reply(source, "hbm_radiation_bridge: " + bridge.status() + ", mirrors " + bridge.mirrorCount() + ", top-ups " + bridge.topUpCount());
+        reply(source, "hbm_radiation_takeover: " + takeover.status() + ", sections " + takeover.sectionCount());
+        reply(source, "crowns_bridge: " + CrownsBridge.INSTANCE.status() + ", assemblies " + CrownsBridge.INSTANCE.assemblyCount()
+                + String.format(Locale.ROOT, ", total %.3e Bq", CrownsBridge.INSTANCE.totalBq()));
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return 1;
+        bridge.describeAround(player).forEach(line -> reply(source, line));
+        takeover.describeAround(player).forEach(line -> reply(source, line));
+        CreateNuclearBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         return 1;
     }
 

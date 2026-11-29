@@ -392,6 +392,23 @@ public final class HbmRadiationTakeover extends GuardedModule {
         });
     }
 
+    public List<String> describeAround(net.minecraft.server.level.ServerPlayer player) {
+        if (!isActive()) return List.of();
+        try {
+            ServerLevel level = player.serverLevel();
+            double section = get(level, player.blockPosition());
+            Cell cell = cell(level, player.blockPosition(), false);
+            List<String> lines = new ArrayList<>();
+            lines.add(String.format(java.util.Locale.ROOT, "Section radiation at you: %.2f RAD/s, NR source: %s", section,
+                    cell == null || cell.source == null ? "none" : String.format(java.util.Locale.ROOT, "%.3e Bq", cell.sourceBq)));
+            lines.add("HBM dose suppressed for you: true (Nuclear Radiation does the damage)");
+            lines.addAll(me.thanhtnt2.nrcompat.core.nr.DoseCalibration.report("hbm.bqPerHbmRad", section, Settings.hbmBqPerRad, nr.ambientSvPerHour(player)));
+            return lines;
+        } catch (ReflectiveOperationException e) {
+            return List.of("error: " + e);
+        }
+    }
+
     public int sectionCount() {
         return cells.values().stream().mapToInt(Map::size).sum();
     }

@@ -14,7 +14,8 @@ public final class EarlyConfig {
     public static final String HBM_IMMUNITY = "hbmImmunity";
     public static final String MEKANISM_BRIDGE = "mekanismBridge";
     public static final String NR_OPTIMIZATIONS = "nrOptimizations";
-    public static final String[] KEYS = {HBM_TAKEOVER, HBM_IMMUNITY, MEKANISM_BRIDGE, NR_OPTIMIZATIONS};
+    public static final String CROWNS_BRIDGE = "crownsBridge";
+    public static final String[] KEYS = {HBM_TAKEOVER, HBM_IMMUNITY, MEKANISM_BRIDGE, NR_OPTIMIZATIONS, CROWNS_BRIDGE};
 
     private static final Path FILE = Path.of("config", "nuclearradiationcompatibility-mixins.properties");
     private static final Properties PROPS = new Properties();

@@ -1,8 +1,8 @@
 package me.thanhtnt2.nrcompat.core.config;
 
+import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.Arrays;
 
 public final class Settings {
     private Settings() {}
@@ -39,6 +39,19 @@ public final class Settings {
     public static volatile boolean mekEnabled = NrcConfig.MEK_ENABLED.getDefault();
     public static volatile double mekSvScale = NrcConfig.MEK_SV_SCALE.getDefault();
     public static volatile String mekDamageAuthority = NrcConfig.MEK_DAMAGE_AUTHORITY.getDefault();
+    public static volatile boolean cnEnabled = NrcConfig.CN_ENABLED.getDefault();
+    public static volatile boolean cnItemBindings = NrcConfig.CN_ITEM_BINDINGS.getDefault();
+    public static volatile boolean cnBiomeMirror = NrcConfig.CN_BIOME_MIRROR.getDefault();
+    public static volatile int cnInterval = NrcConfig.CN_INTERVAL.getDefault();
+    public static volatile double cnItemBqPerValue = NrcConfig.CN_ITEM_BQ_PER_VALUE.getDefault();
+    public static volatile double cnBiomeBqPerValue = NrcConfig.CN_BIOME_BQ_PER_VALUE.getDefault();
+    public static volatile String cnIsotope = NrcConfig.CN_ISOTOPE.getDefault();
+    public static volatile boolean crownsEnabled = NrcConfig.CROWNS_ENABLED.getDefault();
+    public static volatile int crownsInterval = NrcConfig.CROWNS_INTERVAL.getDefault();
+    public static volatile double crownsBqPerActivity = NrcConfig.CROWNS_BQ_PER_ACTIVITY.getDefault();
+    public static volatile double crownsMinActivity = NrcConfig.CROWNS_MIN_ACTIVITY.getDefault();
+    public static volatile int crownsMaxSources = NrcConfig.CROWNS_MAX_SOURCES.getDefault();
+    public static volatile String crownsIsotope = NrcConfig.CROWNS_ISOTOPE.getDefault();
     public static volatile boolean optEnabled = NrcConfig.OPT_ENABLED.getDefault();
     public static volatile int optRadiusCap = NrcConfig.OPT_RADIUS_CAP.getDefault();
     public static volatile int optMutationNth = NrcConfig.OPT_MUTATION_NTH.getDefault();
@@ -78,6 +91,19 @@ public final class Settings {
         mekEnabled = NrcConfig.MEK_ENABLED.get();
         mekSvScale = NrcConfig.MEK_SV_SCALE.get();
         mekDamageAuthority = NrcConfig.MEK_DAMAGE_AUTHORITY.get();
+        cnEnabled = NrcConfig.CN_ENABLED.get();
+        cnItemBindings = NrcConfig.CN_ITEM_BINDINGS.get();
+        cnBiomeMirror = NrcConfig.CN_BIOME_MIRROR.get();
+        cnInterval = NrcConfig.CN_INTERVAL.get();
+        cnItemBqPerValue = NrcConfig.CN_ITEM_BQ_PER_VALUE.get();
+        cnBiomeBqPerValue = NrcConfig.CN_BIOME_BQ_PER_VALUE.get();
+        cnIsotope = NrcConfig.CN_ISOTOPE.get();
+        crownsEnabled = NrcConfig.CROWNS_ENABLED.get();
+        crownsInterval = NrcConfig.CROWNS_INTERVAL.get();
+        crownsBqPerActivity = NrcConfig.CROWNS_BQ_PER_ACTIVITY.get();
+        crownsMinActivity = NrcConfig.CROWNS_MIN_ACTIVITY.get();
+        crownsMaxSources = NrcConfig.CROWNS_MAX_SOURCES.get();
+        crownsIsotope = NrcConfig.CROWNS_ISOTOPE.get();
         optEnabled = NrcConfig.OPT_ENABLED.get();
         optRadiusCap = NrcConfig.OPT_RADIUS_CAP.get();
         optMutationNth = NrcConfig.OPT_MUTATION_NTH.get();

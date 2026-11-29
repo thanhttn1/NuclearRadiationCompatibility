@@ -20,6 +20,9 @@ config="${mod_id}.hbm.mixins.json"
 config="${mod_id}.mekanism.mixins.json"
 
 [[mixins]]
+config="${mod_id}.crowns.mixins.json"
+
+[[mixins]]
 config="${mod_id}.nuclearradiation.mixins.json"
 
 [[dependencies.${mod_id}]]
@@ -61,6 +64,20 @@ side="BOTH"
 modId="mekanism"
 type="optional"
 versionRange="[10.7,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="createnuclear"
+type="optional"
+versionRange="[2.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="crowns"
+type="optional"
+versionRange="[2.0,)"
 ordering="AFTER"
 side="BOTH"
 

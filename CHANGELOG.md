@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Create Nuclear support: the radioactive items and irradiated biomes Create Nuclear defines now reach Nuclear Radiation (item bindings, biome sources).
+- Create: CROWNS support: running fuel assemblies are Nuclear Radiation sources.
+- `/nrc radstatus` shows the radiation around you, what Nuclear Radiation measures for it and the `bqPerHbmRad` value that would make the two match. Works in both HBM modes.
+- `/nrc` alone shows the status.
+- `/nrc status` counts the calls of the Nuclear Radiation optimisation mixins and the Mekanism damage mixin too.
+
 ## 1.0.1
 
 - Fixed a crash on startup while creating the config file (NullPointerException in the choice options). The game now starts with a fresh config.

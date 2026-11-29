@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
 import me.thanhtnt2.nrcompat.api.tag.NrcTags;
@@ -67,7 +68,15 @@ public final class ContentCatalog {
         Class<?> hazardType = Reflect.cls("com.hbm.hazard.type.IHazardType");
         Object radiation = hazardRegistry.getField("RADIATION").get(null);
         Method hazardLevel = Reflect.staticMethod(hazardSystem, "getHazardLevelFromStack", ItemStack.class, hazardType);
+        return registerItemBindings(namespaces, stack -> readHazard(hazardLevel, stack, radiation), Settings.contentItemBqPerRad, Settings.hbmIsotope, rules);
+    }
 
+    /**
+     * Binds items to isotopes with a value read from another mod. A null namespace set means every item.
+     * @return how many bindings were new
+     */
+    public static int registerItemBindings(Set<String> namespaces, ToDoubleFunction<ItemStack> valueOf, double bqPerValue, String fallbackIsotope, List<Rule> rules)
+            throws ReflectiveOperationException {
         Class<?> bindings = Reflect.cls("igentuman.nr.api.binding.Bindings");
         Class<?> bindingBuilder = Reflect.cls("igentuman.nr.api.binding.RadiationBindingBuilder");
         Class<?> isotopeRegistry = Reflect.cls("igentuman.nr.api.isotope.IsotopeRegistry");
@@ -84,21 +93,21 @@ public final class ContentCatalog {
         int added = 0;
         for (Map.Entry<ResourceKey<Item>, Item> entry : BuiltInRegistries.ITEM.entrySet()) {
             ResourceLocation id = entry.getKey().location();
-            if (!namespaces.contains(id.getNamespace())) continue;
+            if (namespaces != null && !namespaces.contains(id.getNamespace())) continue;
             if (existing.invoke(null, id) != null) continue;
             ItemStack stack = new ItemStack(entry.getValue());
             if (stack.is(NrcTags.Items.BINDING_EXCLUDED)) continue;
-            double hbmRad = readHazard(hazardLevel, stack, radiation);
-            if (hbmRad <= 1.0E-4D) continue;
-            String isotopeId = isotopeFor(id.getPath(), rules);
+            double value = valueOf.applyAsDouble(stack);
+            if (value <= 1.0E-4D) continue;
+            String isotopeId = isotopeFor(id.getPath(), rules, fallbackIsotope);
             Object resolved = isotopeGet.invoke(null, isotopeId);
             if (resolved == null) {
-                isotopeId = Settings.hbmIsotope;
+                isotopeId = fallbackIsotope;
                 resolved = isotopeGet.invoke(null, isotopeId);
                 if (resolved == null) continue;
             }
             double halfLifeSeconds = Math.max(1.0D, ((Number) halfLifeTicks.invoke(resolved)).longValue() / 20.0D);
-            double atoms = Math.min(1.0E30D, hbmRad * Settings.contentItemBqPerRad * halfLifeSeconds / LN2);
+            double atoms = Math.min(1.0E30D, value * bqPerValue * halfLifeSeconds / LN2);
             Object binding = create.invoke(null);
             item.invoke(binding, id);
             isotope.invoke(binding, isotopeId, atoms);
@@ -118,11 +127,11 @@ public final class ContentCatalog {
         }
     }
 
-    private static String isotopeFor(String itemPath, List<Rule> rules) {
+    private static String isotopeFor(String itemPath, List<Rule> rules, String fallbackIsotope) {
         String normalized = itemPath.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
         for (Rule rule : rules) {
             if (normalized.contains(rule.pathFragment())) return rule.isotopeId();
         }
-        return Settings.hbmIsotope;
+        return fallbackIsotope;
     }
 }

@@ -25,6 +25,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
 
     private static final BooleanSupplier HBM_NATIVE = NativeChecks::hbm;
     private static final BooleanSupplier MEK_NATIVE = NativeChecks::mekanism;
+    private static final BooleanSupplier CROWNS_NATIVE = NativeChecks::crowns;
     private static final BooleanSupplier NEVER = () -> false;
 
     private static final Map<String, Rule> RULES = Map.of(
@@ -41,6 +42,9 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                     new Method("getRadiationLevelAndMaxMagnitude", "(" + ENTITY + ")Lmekanism/common/lib/radiation/LevelAndMaxMagnitude;")), MEK_NATIVE),
             "MekRadiationEntityMixin", new Rule(EarlyConfig.MEKANISM_BRIDGE, "mekanism.common.lib.radiation.capability.RadiationEntity", List.of(
                     new Method("update", "()V")), MEK_NATIVE),
+            "CrownsAssemblyTickMixin", new Rule(EarlyConfig.CROWNS_BRIDGE, "com.rae.crowns.content.nuclear.fuel_assembly.AssemblyBlockEntity", List.of(
+                    new Method("tick", "()V"),
+                    new Method("getRadioactiveActivity", "()F")), CROWNS_NATIVE),
             "NrNearbyRadiusCapMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityDoseProcessor", List.of(
                     new Method("computeNearbyEntities", "(" + SERVER_LEVEL + LIVING + "DDLigentuman/nr/api/shielding/ArmorProtectionRegistry$Protection;J)"
                             + "Ligentuman/nr/radiation/simulation/entity/EntityDoseProcessor$Dose;")), NEVER),

@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.compat.nuclearradiation.NrOptimizations;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 public abstract class NrEntityIgnoreMixin {
     @Inject(method = "shouldSkip", at = @At("HEAD"), cancellable = true, require = 0)
     private static void nrc$skipConfigured(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
+        MixinLedger.hit("NrEntityIgnoreMixin");
         try {
             if (NrOptimizations.INSTANCE.skipEntity(entity)) cir.setReturnValue(Boolean.TRUE);
         } catch (Throwable ignored) {
