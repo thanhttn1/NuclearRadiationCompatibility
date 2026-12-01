@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "me.thanhtnt2.nrcompat.compat.potr.mixin",
+  "plugin": "me.thanhtnt2.nrcompat.core.guard.NrcMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin"],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

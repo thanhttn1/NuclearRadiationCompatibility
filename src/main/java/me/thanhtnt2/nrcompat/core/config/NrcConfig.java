@@ -80,6 +80,39 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue AC_HAZMAT_PROTECTION;
     public static final ModConfigSpec.ConfigValue<String> AC_ISOTOPE;
 
+    public static final ModConfigSpec.BooleanValue POTR_ENABLED;
+    public static final ModConfigSpec.IntValue POTR_PASS_TICKS;
+    public static final ModConfigSpec.IntValue POTR_MAX_CELLS;
+    public static final ModConfigSpec.DoubleValue POTR_MIN_BQ;
+    public static final ModConfigSpec.ConfigValue<String> POTR_ISOTOPE;
+    public static final ModConfigSpec.BooleanValue POTR_FURNACE_SMOKE;
+    public static final ModConfigSpec.DoubleValue POTR_FURNACE_SHARE;
+    public static final ModConfigSpec.BooleanValue POTR_CAMPFIRE_SMOKE;
+    public static final ModConfigSpec.DoubleValue POTR_CAMPFIRE_SHARE;
+    public static final ModConfigSpec.DoubleValue POTR_AIR_HALF_LIFE;
+    public static final ModConfigSpec.IntValue POTR_AIR_ALTITUDE;
+    public static final ModConfigSpec.BooleanValue POTR_WIND;
+    public static final ModConfigSpec.DoubleValue POTR_WIND_SHIFT;
+    public static final ModConfigSpec.ConfigValue<String> POTR_WIND_POLLUTANT;
+    public static final ModConfigSpec.BooleanValue POTR_RAIN;
+    public static final ModConfigSpec.DoubleValue POTR_RAINOUT;
+    public static final ModConfigSpec.DoubleValue POTR_ACID_MULT;
+    public static final ModConfigSpec.DoubleValue POTR_GROUND_HALF_LIFE;
+    public static final ModConfigSpec.BooleanValue POTR_FIRE;
+    public static final ModConfigSpec.DoubleValue POTR_FIRE_FRACTION;
+    public static final ModConfigSpec.BooleanValue POTR_RESPIRATORS;
+    public static final ModConfigSpec.DoubleValue POTR_RESPIRATOR_PARTICLES;
+
+    public static final ModConfigSpec.BooleanValue PUMP_ENABLED;
+    public static final ModConfigSpec.DoubleValue PUMP_SCRUB_PER_UNIT;
+    public static final ModConfigSpec.BooleanValue PUMP_MOVE_OPEN_AIR;
+
+    public static final ModConfigSpec.BooleanValue CHIM_ENABLED;
+    public static final ModConfigSpec.IntValue CHIM_MAX_SCAN;
+
+    public static final ModConfigSpec.BooleanValue BURNT_ENABLED;
+    public static final ModConfigSpec.DoubleValue BURNT_FIRE_MULT;
+
     public static final ModConfigSpec.BooleanValue OPT_ENABLED;
     public static final ModConfigSpec.IntValue OPT_RADIUS_CAP;
     public static final ModConfigSpec.IntValue OPT_MUTATION_NTH;
@@ -168,6 +201,43 @@ public final class NrcConfig {
         AC_HAZMAT = bool("hazmatProtection", true, "Give the Alex's Caves hazmat suit protection against Nuclear Radiation.");
         AC_HAZMAT_PROTECTION = decimal("hazmatPerPiece", 0.5D, 0.0D, 1.0D, "Protection of one hazmat piece. Pieces combine, 0.5 gives 94% with the full suit.");
         AC_ISOTOPE = string("isotope", "nr:u_238", "Nuclear Radiation isotope used for the player source and for items with no better match.");
+
+        section("compat.potr");
+        POTR_ENABLED = bool("enabled", true, "Pollution of the Realms support: radioactive dust in smoke. Burning or smelting radioactive items puts activity into the air of a chunk, it drifts with PotR's wind, rain washes it to the ground and it becomes Nuclear Radiation sources. Off: no mixin is applied after a restart and nothing is simulated.");
+        POTR_PASS_TICKS = integer("passTicks", 100, 20, 1200, "Ticks between two simulation passes (decay, wind, rain, source updates).");
+        POTR_MAX_CELLS = integer("maxChunks", 256, 8, 4096, "Most chunks that may hold airborne or ground activity at once, over all dimensions.");
+        POTR_MIN_BQ = decimal("minBq", 1.0E9D, 1.0D, 1.0E30D, "A chunk below this activity (air and ground) is forgotten and its sources are removed.");
+        POTR_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope of the dust and fallout sources.");
+        POTR_FURNACE_SMOKE = bool("furnaceSmoke", true, "A lit furnace, smoker or blast furnace smelting a radioactive item releases part of its activity as dust. Off: furnaces are never touched.");
+        POTR_FURNACE_SHARE = decimal("furnaceShare", 0.02D, 0.0D, 1.0D, "Share of the input stack's activity released per second of smelting.");
+        POTR_CAMPFIRE_SMOKE = bool("campfireSmoke", true, "A lit campfire cooking a radioactive item releases dust. Off: campfires are never touched.");
+        POTR_CAMPFIRE_SHARE = decimal("campfireShare", 0.05D, 0.0D, 1.0D, "Share of the cooked stack's activity released per second. Open fires hold the dust worse than furnaces.");
+        POTR_AIR_HALF_LIFE = decimal("airHalfLifeSeconds", 300.0D, 10.0D, 86400.0D, "Seconds until half of the airborne activity of a chunk has dispersed.");
+        POTR_AIR_ALTITUDE = integer("airAltitude", 24, 0, 128, "Blocks above the surface where the airborne source sits. Higher means less dose at ground level.");
+        POTR_WIND = bool("wind", true, "Airborne activity drifts with the wind direction PotR reports. Off: it stays in the chunk where it was released.");
+        POTR_WIND_SHIFT = decimal("windShift", 0.35D, 0.0D, 1.0D, "Share of a chunk's airborne activity that moves one chunk downwind per pass.");
+        POTR_WIND_POLLUTANT = string("windPollutant", "carbon", "PotR pollutant whose motion direction counts as the wind.");
+        POTR_RAIN = bool("rainWashout", true, "Rain brings airborne activity down as ground fallout. Off: nothing is ever deposited.");
+        POTR_RAINOUT = decimal("rainoutShare", 0.3D, 0.0D, 1.0D, "Share of the airborne activity deposited per pass while it rains over the chunk.");
+        POTR_ACID_MULT = decimal("acidRainMultiplier", 2.0D, 1.0D, 20.0D, "Factor on the rainout while PotR sulfur pollution is present in the chunk (acid rain).");
+        POTR_GROUND_HALF_LIFE = decimal("groundHalfLifeSeconds", 7200.0D, 10.0D, 8640000.0D, "Seconds until half of the ground fallout of a chunk has decayed or been washed away.");
+        POTR_FIRE = bool("fireResuspension", true, "Fire over a contaminated chunk lifts ground fallout back into the air. Off: fire is never touched.");
+        POTR_FIRE_FRACTION = decimal("fireShare", 0.01D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per fire tick.");
+        POTR_RESPIRATORS = bool("respirators", true, "PotR respirators protect against Nuclear Radiation particles and gas.");
+        POTR_RESPIRATOR_PARTICLES = decimal("respiratorProtection", 0.7D, 0.0D, 1.0D, "Alpha and beta protection of a worn respirator. Gamma and neutrons are not stopped by a filter.");
+
+        section("compat.pollutant_pump");
+        PUMP_ENABLED = bool("enabled", true, "Pollutant Pump support. The pump cleans airborne activity together with the pollutant it sucks. Needs the PotR compat.");
+        PUMP_SCRUB_PER_UNIT = decimal("scrubPerUnit", 0.002D, 0.0D, 1.0D, "Share of the chunk's airborne activity removed per unit of pollutant sucked.");
+        PUMP_MOVE_OPEN_AIR = bool("moveOpenAir", true, "When the pump vents into open air the removed activity appears at the vent. Off: it is destroyed.");
+
+        section("compat.adchimneys");
+        CHIM_ENABLED = bool("enabled", true, "Advanced Chimneys support. Dust of a furnace below a chimney leaves at the top of the chimney. Needs the PotR compat.");
+        CHIM_MAX_SCAN = integer("maxHeight", 64, 1, 256, "Most chimney blocks followed upwards.");
+
+        section("compat.burnt");
+        BURNT_ENABLED = bool("enabled", true, "Burnt support. Burnt's long lasting fires lift more fallout. Needs the PotR compat.");
+        BURNT_FIRE_MULT = decimal("fireMultiplier", 1.5D, 0.0D, 20.0D, "Factor on potr fireShare while Burnt is installed.");
 
         section("compat.nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");

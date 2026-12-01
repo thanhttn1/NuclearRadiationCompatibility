@@ -2,7 +2,7 @@
 
 Compatibility and optimisation addon for [Nuclear Radiation](https://github.com/igentuman/Nuclear-Radiation) by igentuman.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves and YACL are optional.
+Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves, Pollution of the Realms, Pollutant Pump, Advanced Chimneys, Burnt and YACL are optional.
 
 **Nuclear Radiation is required.** Without it this mod does nothing, and the game warns about the missing dependency when it starts.
 
@@ -33,6 +33,21 @@ Makes radiation and nuclear mods work together with Nuclear Radiation instead of
 - A player carrying the Irradiated effect gets a Nuclear Radiation source that follows them, strength per effect level.
 - `NR_ONLY` mode: the effect stays as a status marker but no longer deals its own damage, and the radioactive items (uranium, waste, fissile core ...) get a Nuclear Radiation binding instead of rolling the effect from the inventory.
 - The hazmat suit protects against Nuclear Radiation.
+
+**Pollution of the Realms (radioactive dust)**
+- Smelting or cooking a radioactive item in a furnace, smoker, blast furnace or campfire releases part of its activity as dust into the air of that chunk.
+- The dust drifts downwind (the wind PotR reports), disperses over time and becomes a Nuclear Radiation source you can measure. Rain washes it down as ground fallout, acid rain (PotR sulfur pollution present) washes it down faster.
+- Fire over a contaminated chunk lifts the fallout back into the air.
+- PotR respirators protect against Nuclear Radiation particles and gas.
+
+**Pollutant Pump**
+- The pump cleans the airborne activity of a chunk together with the pollutant it sucks. Venting into open air moves the activity to the vent.
+
+**Advanced Chimneys**
+- Dust of a furnace below a chimney is released at the top of the chimney, so it rises higher before it drifts.
+
+**Burnt**
+- Burnt's long lasting fires lift more fallout back into the air.
 
 **Nuclear Radiation**
 - Radius cap for the entity scan, throttled mutation checks, entity filter by mod id or entity tag.

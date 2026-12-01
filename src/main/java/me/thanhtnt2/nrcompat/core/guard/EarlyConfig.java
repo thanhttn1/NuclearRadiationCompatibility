@@ -13,6 +13,7 @@ public final class EarlyConfig {
     public static final String MEKANISM = "compat.mekanism.enabled";
     public static final String CROWNS = "compat.crowns.enabled";
     public static final String ALEXS_CAVES = "compat.alexs_caves.enabled";
+    public static final String POTR = "compat.potr.enabled";
     public static final String NR_OPTIMIZATIONS = "compat.nr_optimizations.enabled";
 
     private static final Path FILE = Path.of("config", "nuclearradiationcompatibility-common.toml");

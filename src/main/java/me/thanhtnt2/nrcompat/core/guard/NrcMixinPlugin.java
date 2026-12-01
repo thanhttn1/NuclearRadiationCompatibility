@@ -60,6 +60,14 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                     new Method("applyEffectTick", "(" + LIVING + "I)Z")), NEVER)),
             Map.entry("AcRadioactiveItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)),
+            Map.entry("FalloutFurnaceMixin", new Rule(EarlyConfig.POTR, "net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity", List.of(
+                    new Method("serverTick", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;"
+                            + "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)V")), NEVER)),
+            Map.entry("FalloutCampfireMixin", new Rule(EarlyConfig.POTR, "net.minecraft.world.level.block.entity.CampfireBlockEntity", List.of(
+                    new Method("cookTick", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;"
+                            + "Lnet/minecraft/world/level/block/entity/CampfireBlockEntity;)V")), NEVER)),
+            Map.entry("FalloutFireMixin", new Rule(EarlyConfig.POTR, "net.minecraft.world.level.block.FireBlock", List.of(
+                    new Method("tick", "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V")), NEVER)),
             Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)));
 
@@ -77,7 +85,8 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         Rule rule = RULES.get(simpleName);
         if (rule == null) return reject(simpleName, "no rule registered, refusing to apply an unknown mixin");
         try {
-            if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
+            if (simpleName.startsWith("Fallout") && !Reflect.exists("com.endertech.minecraft.mods.adpother.AdPother")) return reject(simpleName, "Pollution of the Realms is not installed");
+        if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
             String shapeProblem = TargetShape.firstProblem(rule.target(), rule.methods());
             if (!shapeProblem.isEmpty()) return reject(simpleName, shapeProblem);
             if (rule.nativeCompat().getAsBoolean()) return reject(simpleName, "the original mod already ships this compat");

@@ -23,6 +23,9 @@ config="${mod_id}.mekanism.mixins.json"
 config="${mod_id}.crowns.mixins.json"
 
 [[mixins]]
+config="${mod_id}.potr.mixins.json"
+
+[[mixins]]
 config="${mod_id}.alexscaves.mixins.json"
 
 [[mixins]]
@@ -88,6 +91,34 @@ side="BOTH"
 modId="alexscaves"
 type="optional"
 versionRange="[2.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="adpother"
+type="optional"
+versionRange="[9.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="pollutantpumpreforgedunofficial"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="adchimneys"
+type="optional"
+versionRange="[11.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="burnt"
+type="optional"
+versionRange="[1.0,)"
 ordering="AFTER"
 side="BOTH"
 

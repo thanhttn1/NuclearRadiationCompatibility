@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- Pollution of the Realms support. Radioactive items smelted or cooked release dust that drifts with PotR's wind, is washed down by rain (faster in acid rain), becomes Nuclear Radiation sources, and is lifted again by fire. PotR respirators protect against Nuclear Radiation particles and gas.
+- Pollutant Pump support. The pump removes airborne activity together with the pollutant, and moves it to the vent when it vents into open air.
+- Advanced Chimneys support. Dust is released at the top of the chimney above the furnace.
+- Burnt support. Burnt's fires lift more fallout.
+- New config groups `potr`, `pollutant_pump`, `adchimneys` and `burnt` in the Compat tab. The PotR mixins follow `compat.potr.enabled`.
+
 ## 1.2.0
 
 - Alex's Caves support (NeoForge 1.21.1 port). Players with the Irradiated effect get a Nuclear Radiation source, the hazmat suit protects against Nuclear Radiation, and in `NR_ONLY` mode the effect and the radioactive items stop dealing their own damage and use Nuclear Radiation bindings instead.

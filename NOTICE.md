@@ -7,3 +7,4 @@
 - **Mekanism** by the Mekanism team. Only reached through reflection, nothing is copied.
 - **Create Nuclear** and **Create: CROWNS**. Only reached through reflection, nothing is copied.
 - **Alex's Caves** by AlexModGuy and its NeoForge 1.21.1 port by TysonTheEmber. Only reached through reflection and mixins, nothing is copied.
+- **Pollution of the Realms** and **Advanced Chimneys** by EnderTech, **Burnt** by pixelbank and **Pollutant Pump** by bright_spark (port by thanhttn1). Only reached through reflection, events and mixins on Minecraft classes, nothing is copied.

@@ -28,14 +28,18 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class YaclConfigScreen {
     private YaclConfigScreen() {}
 
-    private static final Map<String, String> COMPAT_NAMES = Map.of(
-            "hbm", "HBM's Nuclear Tech (Continuum)",
-            "ntm_space", "NTM Space",
-            "mekanism", "Mekanism",
-            "create_nuclear", "Create Nuclear",
-            "crowns", "Create: CROWNS",
-            "alexs_caves", "Alex's Caves",
-            "nr_optimizations", "Nuclear Radiation optimisations");
+    private static final Map<String, String> COMPAT_NAMES = Map.ofEntries(
+            Map.entry("hbm", "HBM's Nuclear Tech (Continuum)"),
+            Map.entry("ntm_space", "NTM Space"),
+            Map.entry("mekanism", "Mekanism"),
+            Map.entry("create_nuclear", "Create Nuclear"),
+            Map.entry("crowns", "Create: CROWNS"),
+            Map.entry("alexs_caves", "Alex's Caves"),
+            Map.entry("nr_optimizations", "Nuclear Radiation optimisations"),
+            Map.entry("potr", "Pollution of the Realms (fallout)"),
+            Map.entry("pollutant_pump", "Pollutant Pump"),
+            Map.entry("adchimneys", "Advanced Chimneys"),
+            Map.entry("burnt", "Burnt"));
 
     public static Screen create(Screen parent) {
         Map<String, ConfigCategory.Builder> categories = new LinkedHashMap<>();

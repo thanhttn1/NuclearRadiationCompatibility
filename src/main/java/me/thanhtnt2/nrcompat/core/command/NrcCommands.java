@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import me.thanhtnt2.nrcompat.api.CompatModule;
 import me.thanhtnt2.nrcompat.compat.alexscaves.AlexsCavesBridge;
+import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
@@ -20,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class NrcCommands {
-    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin",
+    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin",
             "NrNearbyRadiusCapMixin", "NrMutationThrottleMixin", "NrEntityIgnoreMixin"};
 
     private NrcCommands() {}
@@ -68,6 +69,7 @@ public final class NrcCommands {
         takeover.describeAround(player).forEach(line -> reply(source, line));
         CreateNuclearBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         AlexsCavesBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
+        PotrFallout.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         return 1;
     }
 
