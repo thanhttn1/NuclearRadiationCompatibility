@@ -16,7 +16,7 @@ Every feature, formula and config option is explained in [docs/features.md](docs
 
 | Mod | What Nuclear Radiation Compatibility does |
 |---|---|
-| HBM's Nuclear Tech Mod / NTM Space | Links HBM radiation to Nuclear Radiation, or lets Nuclear Radiation do all of it (`NR_ONLY`). Adds HBM's missing elements and item bindings. NTM Space gets its own radiation scale |
+| HBM's Nuclear Tech Mod / NTM Space (Continuum port) | Links HBM radiation to Nuclear Radiation, or lets Nuclear Radiation do all of it (`NR_ONLY`). Adds HBM's missing elements and item bindings. NTM Space gets its own radiation scale |
 | Mekanism | Nuclear Radiation's radiation shows in Mekanism's Geiger counter, Dosimeter and HUD. Mekanism's own damage can be skipped |
 | Create Nuclear | Its radioactive items and irradiated biomes reach Nuclear Radiation |
 | Create: CROWNS | Running fuel assemblies become Nuclear Radiation sources |

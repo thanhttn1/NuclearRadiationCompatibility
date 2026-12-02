@@ -6,7 +6,7 @@ Everything Nuclear Radiation Compatibility does, how the numbers are calculated 
 
 1. [Radiation modes](#radiation-modes)
 2. [Units and calibration](#units-and-calibration)
-3. [HBM's Nuclear Tech Mod and NTM Space](#hbms-nuclear-tech-mod-and-ntm-space)
+3. [HBM's Nuclear Tech Mod and NTM Space (Continuum port)](#hbms-nuclear-tech-mod-and-ntm-space)
 4. [Mekanism](#mekanism)
 5. [Create Nuclear](#create-nuclear)
 6. [Create: CROWNS](#create-crowns)
@@ -45,7 +45,7 @@ For HBM the calibration is `bqPerHbmRad`. Stand still for about 10 seconds and r
 
 For isotopes added to Nuclear Radiation the amount of atoms behind a source follows from the half life: `atoms = Bq x half life / ln 2`, and the activity decays as `Bq(t) = Bq(0) x 0.5^(t / half life)`.
 
-## HBM's Nuclear Tech Mod and NTM Space
+## HBM's Nuclear Tech Mod and NTM Space (Continuum port)
 
 - **MIRROR mode.** The HBM radiation at each player is mirrored into Nuclear Radiation as a source that follows the player (it moves after 3 blocks, strength changes under 10% are not sent). Strong Nuclear Radiation sources near a player raise HBM's chunk radiation a little (`nrToHbm`, capped by `nrToHbmCap`, searched within `nrRange` blocks) so HBM geigers agree. HBM's dose is switched off where the bridge covers the player. `authority` decides who owns which radiation: `NR_CHUNKS`, `BOTH` or `NR_ALL`.
 - **NR_ONLY mode.** HBM keeps reading and writing radiation, but the values are stored per 16x16x16 section by this mod and sent to Nuclear Radiation as sources. HBM's own simulation is skipped. A section decays as `level(t) = level(0) x 0.5^(t / halfLifeSeconds)`. Radiation diffuses into open neighbour sections: `flow = spreadRate / 6 x (own level - neighbour level)` per pass, only into loaded sections that are not solid at their centre. Sections below `minRad` are dropped. `maxSourcesPerLevel` limits the Nuclear Radiation sources and `maxSectionsPerLevel` limits how many sections the spreading may create. Grass and leaves still die through HBM's block decay (`blockDecay`).
