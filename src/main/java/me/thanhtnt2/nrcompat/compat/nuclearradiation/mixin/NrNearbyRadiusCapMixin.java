@@ -16,10 +16,12 @@ public abstract class NrNearbyRadiusCapMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;inflate(D)Lnet/minecraft/world/phys/AABB;", remap = true),
             index = 0, require = 0, remap = false)
     private static double nrc$capRadius(double radius) {
-        MixinLedger.hit("NrNearbyRadiusCapMixin");
         try {
-            return NrOptimizations.INSTANCE.cappedRadius(radius);
+            double capped = NrOptimizations.INSTANCE.cappedRadius(radius);
+            if (capped < radius) MixinLedger.hit("NrNearbyRadiusCapMixin");
+            return capped;
         } catch (Throwable t) {
+            NrOptimizations.INSTANCE.recordError(t);
             return radius;
         }
     }

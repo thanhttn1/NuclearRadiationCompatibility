@@ -24,6 +24,7 @@ public final class Settings {
     public static volatile double takeoverHalfLife = NrcConfig.TAKEOVER_HALF_LIFE.getDefault();
     public static volatile double takeoverMinRad = NrcConfig.TAKEOVER_MIN_RAD.getDefault();
     public static volatile int takeoverMaxSources = NrcConfig.TAKEOVER_MAX_SOURCES.getDefault();
+    public static volatile int takeoverMaxSections = NrcConfig.TAKEOVER_MAX_SECTIONS.getDefault();
     public static volatile boolean takeoverSpread = NrcConfig.TAKEOVER_SPREAD.getDefault();
     public static volatile double takeoverSpreadRate = NrcConfig.TAKEOVER_SPREAD_RATE.getDefault();
     public static volatile double takeoverSpreadMinRad = NrcConfig.TAKEOVER_SPREAD_MIN_RAD.getDefault();
@@ -85,6 +86,7 @@ public final class Settings {
     public static volatile boolean potrFire = NrcConfig.POTR_FIRE.getDefault();
     public static volatile double potrFireFraction = NrcConfig.POTR_FIRE_FRACTION.getDefault();
     public static volatile boolean potrRespirators = NrcConfig.POTR_RESPIRATORS.getDefault();
+    public static volatile boolean potrRespiratorFilter = NrcConfig.POTR_RESPIRATOR_FILTER.getDefault();
     public static volatile double potrRespiratorParticles = NrcConfig.POTR_RESPIRATOR_PARTICLES.getDefault();
     public static volatile boolean pumpEnabled = NrcConfig.PUMP_ENABLED.getDefault();
     public static volatile double pumpScrubPerUnit = NrcConfig.PUMP_SCRUB_PER_UNIT.getDefault();
@@ -93,11 +95,20 @@ public final class Settings {
     public static volatile int chimMaxScan = NrcConfig.CHIM_MAX_SCAN.getDefault();
     public static volatile boolean burntEnabled = NrcConfig.BURNT_ENABLED.getDefault();
     public static volatile double burntFireMult = NrcConfig.BURNT_FIRE_MULT.getDefault();
+    public static volatile boolean burntSmolder = NrcConfig.BURNT_SMOLDER.getDefault();
+    public static volatile double burntSmolderShare = NrcConfig.BURNT_SMOLDER_SHARE.getDefault();
+    public static volatile boolean burntIgnite = NrcConfig.BURNT_IGNITE.getDefault();
+    public static volatile double burntIgniteShare = NrcConfig.BURNT_IGNITE_SHARE.getDefault();
+    public static volatile boolean burntWind = NrcConfig.BURNT_WIND.getDefault();
+    public static volatile double burntWindReference = NrcConfig.BURNT_WIND_REFERENCE.getDefault();
+    public static volatile double burntWindMax = NrcConfig.BURNT_WIND_MAX.getDefault();
     public static volatile boolean optEnabled = NrcConfig.OPT_ENABLED.getDefault();
     public static volatile int optRadiusCap = NrcConfig.OPT_RADIUS_CAP.getDefault();
     public static volatile int optMutationNth = NrcConfig.OPT_MUTATION_NTH.getDefault();
     public static volatile String optSkippedNamespaces = NrcConfig.OPT_SKIPPED_NAMESPACES.getDefault();
     public static volatile Set<String> optSkippedNamespaceSet = Set.of();
+    // bumped on every reload so per-type caches know their answers are stale
+    public static volatile int epoch;
 
     public static void reload() {
         defaultMode = NrcConfig.DEFAULT_MODE.get();
@@ -117,6 +128,7 @@ public final class Settings {
         takeoverHalfLife = NrcConfig.TAKEOVER_HALF_LIFE.get();
         takeoverMinRad = NrcConfig.TAKEOVER_MIN_RAD.get();
         takeoverMaxSources = NrcConfig.TAKEOVER_MAX_SOURCES.get();
+        takeoverMaxSections = NrcConfig.TAKEOVER_MAX_SECTIONS.get();
         takeoverSpread = NrcConfig.TAKEOVER_SPREAD.get();
         takeoverSpreadRate = NrcConfig.TAKEOVER_SPREAD_RATE.get();
         takeoverSpreadMinRad = NrcConfig.TAKEOVER_SPREAD_MIN_RAD.get();
@@ -178,6 +190,7 @@ public final class Settings {
         potrFire = NrcConfig.POTR_FIRE.get();
         potrFireFraction = NrcConfig.POTR_FIRE_FRACTION.get();
         potrRespirators = NrcConfig.POTR_RESPIRATORS.get();
+        potrRespiratorFilter = NrcConfig.POTR_RESPIRATOR_FILTER.get();
         potrRespiratorParticles = NrcConfig.POTR_RESPIRATOR_PARTICLES.get();
         pumpEnabled = NrcConfig.PUMP_ENABLED.get();
         pumpScrubPerUnit = NrcConfig.PUMP_SCRUB_PER_UNIT.get();
@@ -186,11 +199,19 @@ public final class Settings {
         chimMaxScan = NrcConfig.CHIM_MAX_SCAN.get();
         burntEnabled = NrcConfig.BURNT_ENABLED.get();
         burntFireMult = NrcConfig.BURNT_FIRE_MULT.get();
+        burntSmolder = NrcConfig.BURNT_SMOLDER.get();
+        burntSmolderShare = NrcConfig.BURNT_SMOLDER_SHARE.get();
+        burntIgnite = NrcConfig.BURNT_IGNITE.get();
+        burntIgniteShare = NrcConfig.BURNT_IGNITE_SHARE.get();
+        burntWind = NrcConfig.BURNT_WIND.get();
+        burntWindReference = NrcConfig.BURNT_WIND_REFERENCE.get();
+        burntWindMax = NrcConfig.BURNT_WIND_MAX.get();
         optEnabled = NrcConfig.OPT_ENABLED.get();
         optRadiusCap = NrcConfig.OPT_RADIUS_CAP.get();
         optMutationNth = NrcConfig.OPT_MUTATION_NTH.get();
         optSkippedNamespaces = NrcConfig.OPT_SKIPPED_NAMESPACES.get();
         optSkippedNamespaceSet = Arrays.stream(optSkippedNamespaces.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableSet());
+        epoch++;
     }
 
     // a compat set to INHERIT follows radiation.defaultMode

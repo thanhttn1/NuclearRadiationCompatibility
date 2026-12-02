@@ -14,7 +14,6 @@ import me.thanhtnt2.nrcompat.core.nr.ContentCatalog;
 import me.thanhtnt2.nrcompat.core.nr.ContentCatalog.Rule;
 import me.thanhtnt2.nrcompat.core.nr.NrAccess;
 import me.thanhtnt2.nrcompat.core.nr.PlayerMirrors;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;

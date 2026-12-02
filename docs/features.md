@@ -1,0 +1,297 @@
+# Features, formulas and config
+
+Everything Nuclear Radiation Compatibility does, how the numbers are calculated and every config option. The short list is in the [README](../README.md).
+
+## Contents
+
+1. [Radiation modes](#radiation-modes)
+2. [Units and calibration](#units-and-calibration)
+3. [HBM's Nuclear Tech Mod and NTM Space](#hbms-nuclear-tech-mod-and-ntm-space)
+4. [Mekanism](#mekanism)
+5. [Create Nuclear](#create-nuclear)
+6. [Create: CROWNS](#create-crowns)
+7. [Alex's Caves](#alexs-caves)
+8. [Pollution of the Realms](#pollution-of-the-realms)
+9. [Pollutant Pump and Advanced Chimneys](#pollutant-pump-and-advanced-chimneys)
+10. [Burnt](#burnt)
+11. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
+12. [Safety checks and commands](#safety-checks-and-commands)
+13. [Config reference](#config-reference)
+
+## Radiation modes
+
+Two radiation systems running side by side cost server time and can disagree, so every compat that has radiation of its own has a `radiationMode`:
+
+- `NR_ONLY` (default, recommended): Nuclear Radiation does all the radiation work. The other mod's own simulation or damage is switched off, its values are turned into Nuclear Radiation sources.
+- `MIRROR`: both mods keep their own radiation and the compat links them around players. Costs more and needs calibration.
+- `INHERIT`: follows `radiation.defaultMode`.
+
+## Units and calibration
+
+Nuclear Radiation measures in Sv/h, HBM in RAD/s. 1 RAD/s equals 36 Sv/h. A compat creates a Nuclear Radiation source of
+
+```
+source Bq = foreign value x calibration
+```
+
+and Nuclear Radiation turns the source into a dose by its own rules (distance, shielding, isotope). To tune a calibration:
+
+```
+expected Sv/h = foreign RAD/s x 36
+new calibration = current calibration x expected Sv/h / measured Sv/h
+```
+
+For HBM the calibration is `bqPerHbmRad`. Stand still for about 10 seconds and run `/nrc radstatus`: it prints the expected dose, the measured dose and the suggested value. Mods without a RAD/s value use the same idea with the Sv/h you want: `new = current x wanted / measured` (Create Nuclear `biomeBqPerValue`, CROWNS `bqPerActivity`, Alex's Caves `bqPerEffectLevel`).
+
+For isotopes added to Nuclear Radiation the amount of atoms behind a source follows from the half life: `atoms = Bq x half life / ln 2`, and the activity decays as `Bq(t) = Bq(0) x 0.5^(t / half life)`.
+
+## HBM's Nuclear Tech Mod and NTM Space
+
+- **MIRROR mode.** The HBM radiation at each player is mirrored into Nuclear Radiation as a source that follows the player (it moves after 3 blocks, strength changes under 10% are not sent). Strong Nuclear Radiation sources near a player raise HBM's chunk radiation a little (`nrToHbm`, capped by `nrToHbmCap`, searched within `nrRange` blocks) so HBM geigers agree. HBM's dose is switched off where the bridge covers the player. `authority` decides who owns which radiation: `NR_CHUNKS`, `BOTH` or `NR_ALL`.
+- **NR_ONLY mode.** HBM keeps reading and writing radiation, but the values are stored per 16x16x16 section by this mod and sent to Nuclear Radiation as sources. HBM's own simulation is skipped. A section decays as `level(t) = level(0) x 0.5^(t / halfLifeSeconds)`. Radiation diffuses into open neighbour sections: `flow = spreadRate / 6 x (own level - neighbour level)` per pass, only into loaded sections that are not solid at their centre. Sections below `minRad` are dropped. `maxSourcesPerLevel` limits the Nuclear Radiation sources and `maxSectionsPerLevel` limits how many sections the spreading may create. Grass and leaves still die through HBM's block decay (`blockDecay`).
+- **Content.** Elements Nuclear Radiation lacks are registered: Tc-99, Xe-135, Au-198, Pb-209, At-209, Ra-226, Ac-227, Schrabidium (Sa-326, Sa-327), Ghiorsium (Gh-336) and Balefire, with real half lives where the element is real. HBM items get an automatic binding in `NR_ONLY` mode, items in the tag `binding_excluded` do not.
+- **NTM Space.** Space dimensions get an ambient radiation scale (`ambientScale`) and the extra isotopes Cm-242, Cm-244, Es-253 and Es-255.
+
+## Mekanism
+
+Nuclear Radiation's radiation reaches Mekanism's Geiger counter, Dosimeter and HUD. In `NR_ONLY` mode Mekanism's own radiation damage is skipped so a player is not hurt twice. `svScale` is the calibration from Nuclear Radiation's Sv/h to the level Mekanism's devices show. In that mode Mekanism's own radiation entries no longer decay. This is a known limitation.
+
+## Create Nuclear
+
+Nuclear Radiation already switches off Create Nuclear's own dose, effect and damage. This mod gives it what Create Nuclear defines: radioactive items get a binding and a player standing in an irradiated biome gets a source of `biome value x biomeBqPerValue` Bq.
+
+## Create: CROWNS
+
+A running fuel assembly becomes a Nuclear Radiation source of `activity x bqPerActivity` Bq, so standing next to a reactor is dangerous.
+
+## Alex's Caves
+
+- A player with the Irradiated effect gets a source that follows them: `effect level x bqPerEffectLevel` Bq.
+- `NR_ONLY` mode: the effect stays as a marker but deals no damage of its own, and radioactive items (uranium, waste, fissile core and so on) get a Nuclear Radiation binding instead of rolling the effect from the inventory.
+- The hazmat suit protects against Nuclear Radiation.
+
+## Pollution of the Realms
+
+All the amounts below are Becquerel of the item's activity. A cell is one chunk of one dimension and holds an airborne amount and a ground amount.
+
+1. **Release.** A lit furnace, smoker or blast furnace releases `input activity x furnaceShare` once per second of smelting, a lit campfire releases `cooked activity x campfireShare`. A chimney moves the release point to its top.
+2. **Decay.** Both amounts decay by elapsed game time, so a chunk that was unloaded for hours has cooled down when it loads again: `air x 0.5^(seconds / airHalfLifeSeconds)` and `ground x 0.5^(seconds / groundHalfLifeSeconds)`. Unloaded chunks only decay, they are never loaded by this mod.
+3. **Wind.** Each pass `moved = air x min(1, windShift x strength)` goes one chunk downwind. The direction is PotR's wind. With Burnt installed and `useBurntWind` on, the direction and strength come from Burnt's wind (see Burnt). Without Burnt `strength` is 1.
+4. **Rain.** While it rains over the chunk `deposited = air x min(1, rainoutShare)` becomes ground fallout. In acid rain (PotR sulfur present) the share is multiplied by `acidRainMultiplier`.
+5. **Fire.** A fire over a contaminated chunk lifts `ground x min(1, fireShare x fireMultiplier (Burnt))` back into the air.
+6. **Sources.** Airborne activity becomes a Nuclear Radiation source at `airAltitude` blocks above the surface, ground fallout a source on the surface. A source is only refreshed when its value changed by more than 10%. A cell under `minBq` is forgotten. At most `maxChunks` cells exist.
+7. **Respirators.** PotR iron, gold and diamond respirators protect against Nuclear Radiation particles (alpha and beta, `respiratorProtection`) and gas. With `respiratorFilterCheck` on, Nuclear Radiation is told "no protection" for a respirator that PotR counts as not working (filter used up, broken). Nuclear Radiation cannot see PotR's filter state, so this is done by a small mixin on Nuclear Radiation's armour lookup.
+
+## Pollutant Pump and Advanced Chimneys
+
+- Pollutant Pump: the pump removes the airborne activity of a chunk together with the pollutant it sucks. When it vents into open air the activity moves to the vent position.
+- Advanced Chimneys: the release point of a furnace below a chimney moves to the top, so the dust rises before it drifts.
+
+## Burnt
+
+- **Wind.** Burnt keeps one wind per world (angle in degrees, speed 0 to 100), fed by Weather2, Living Wind and the other wind mods Burnt bridges. The direction is `x = -sin(angle)`, `z = cos(angle)` (the same axes Burnt uses), rounded to the nearest horizontal direction. The strength is `clamp(speed / windReferenceSpeed, 0, windMaxFactor)`, so fallout drifts faster in a storm and not at all in calm air.
+- **Fire.** `fireMultiplier` scales the fire resuspension of PotR for every fire.
+- **Smouldering.** Each smouldering tick Burnt reports lifts `smolderShare` of the chunk's ground fallout (`smolderResuspension`).
+- **Ignition.** A block Burnt sets on fire lifts a one-time `igniteShare` (`igniteBurst`).
+- Needs Burnt and Pollution of the Realms. The smoulder and ignition hooks are a mixin on Burnt's own PotR bridge.
+
+## Nuclear Radiation optimisations
+
+- **Radius cap** (`nearbyRadiusCap`, default 16): the entity scan radius is capped (Nuclear Radiation default 64 blocks). The active cap is logged at start.
+- **Mutation throttle** (`mutationCheckEveryNthCall`): the mutation recipe check walks every recipe per entity, so it can run every Nth sample. Default 1 means off. The sample counter follows Nuclear Radiation's entity interval and entity ids spread the load.
+- **Entity filter** (`skippedEntityNamespaces` and the tag `nr_skipped_entities`): these mobs are not simulated. The result is cached per entity type.
+- Each part works on its own. If one of the mixins cannot be applied, the rest keeps running and `/nrc status` says which one is missing.
+
+## Safety checks and commands
+
+A compat only starts when its target looks the way it was written for: the module checks the required mods, versions, the shape of the target classes and the mixins it needs. If a mod updates and something changed, it turns itself off and `/nrc status` tells why. A compat that keeps throwing errors turns itself off after `errorLimit` errors. Turning a compat off in the config also keeps its mixins from being applied after the next restart.
+
+- `/nrc` or `/nrc status`: state of every module.
+- `/nrc reenable <module>`: brings an automatically disabled module back.
+- `/nrc radstatus`: expected and measured dose and the suggested calibration.
+
+Statuses: `ACTIVE`, `DISABLED_BY_CONFIG`, `MISSING_MOD`, `DEPENDENCY_OFF`, `VERSION_UNSUPPORTED`, `NATIVE_COMPAT` (the original mod already ships the compat), `API_MISMATCH`, `MIXIN_MISSING`, `AUTO_DISABLED`.
+
+## Config reference
+
+File: `config/nuclearradiationcompatibility-common.toml`. The config screen shows each compat group greyed out with "Not installed" when its mod is missing. Switching a compat that has mixins on or off needs a restart.
+
+### `radiation`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `defaultMode` | `NR_ONLY` | NR_ONLY / MIRROR | Radiation mode of every compat that is set to INHERIT. NR_ONLY: Nuclear Radiation does all radiation work and the other mod's own radiation code is switched off (recommended, no duplicate simulation). MIRROR: both mods keep their own radiation and are linked, which costs more and needs calibration. |
+| `versionPolicy` | `SHAPE_ONLY` | SHAPE_ONLY / WARN / STRICT | How strictly target mod versions are checked. SHAPE_ONLY trusts the code check only, WARN also logs unknown versions, STRICT switches the compat off on an unknown version. |
+| `errorLimit` | `5` | 1 to 100 | Errors a compat may cause before it switches itself off. /nrc reenable <module> brings it back. |
+
+### `logging`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `level` | `NORMAL` | NORMAL / DEBUG / VERBOSE | NORMAL: status changes, warnings and errors. DEBUG: also what the compats decide (sources added, bindings registered). VERBOSE: every line, including per-tick passes and mixin hits. Very noisy, only for bug reports. |
+
+### `compat.hbm`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | HBM's Nuclear Tech Mod (Continuum port) support. Off: no bridge, no takeover, no content and its mixins are not applied after a restart. |
+| `radiationMode` | `INHERIT` | one of the listed modes (INHERIT / NR_ONLY / MIRROR) | INHERIT uses radiation.defaultMode. NR_ONLY: HBM's own radiation simulation is switched off and Nuclear Radiation does the work. MIRROR: both run and are linked around players. |
+| `intervalTicks` | `20` | 1 to 200 | Ticks between two passes of the bridge or the takeover. |
+| `minHbmRad` | `1` | 0 to 1000 | HBM radiation (RAD/s) below this is ignored. |
+| `bqPerHbmRad` | `1e+14` | 1 to 1e+30 | Calibration: Becquerel of the Nuclear Radiation source per 1 RAD/s of HBM radiation. Needed in both modes. Formula: new = current x expected Sv/h / measured Sv/h, where expected = RAD/s x 36. /nrc radstatus prints both numbers and the suggested value. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for HBM sources. |
+
+### `compat.hbm.mirror`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `authority` | `NR_CHUNKS` | NR_CHUNKS / BOTH / NR_ALL | MIRROR mode only. Who hurts players. NR_CHUNKS: Nuclear Radiation, HBM's dose is off only where the bridge covers the player. BOTH: both apply their dose. NR_ALL: HBM never hurts players. |
+| `nrToHbm` | `true` | true / false | MIRROR mode only. Nuclear Radiation sources near a player also raise HBM chunk radiation, so HBM geigers agree. Off: HBM never sees Nuclear Radiation. |
+| `nrToHbmCap` | `4` | 0 to 1000 | MIRROR mode only. Highest RAD/s Nuclear Radiation may add to HBM. Keep it below HBM's block decay threshold. |
+| `nrRange` | `32` | 4 to 128 | MIRROR mode only. Blocks around a player searched for Nuclear Radiation sources. |
+
+### `compat.hbm.nr_only`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `halfLifeSeconds` | `120` | 1 to 86400 | Half life of the radiation kept per 16x16x16 section. HBM's own default is 120. |
+| `minRad` | `0.05` | 0 to 100 | Sections below this level are dropped. |
+| `maxSourcesPerLevel` | `1024` | 16 to 65536 | Most Nuclear Radiation sources created per dimension. |
+| `maxSectionsPerLevel` | `4096` | 64 to 262144 | Most radioactive sections tracked per dimension by the spreading. Radiation never spreads into a new section once the limit is reached. Sections written by HBM itself are not limited. |
+| `spread` | `true` | true / false | Radiation diffuses into open neighbour sections. Off: no spreading work at all. |
+| `spreadRate` | `0.15` | 0 to 0.6 | Share of the level difference that flows per pass. |
+| `spreadMinRad` | `0.5` | 0 to 100 | Sections below this level do not spread. |
+| `blockDecay` | `true` | true / false | Strong radiation kills grass and leaves through HBM's own block decay. Off: no block work at all. |
+| `decayMinRad` | `5` | 0 to 1000 | Section level needed for block decay. |
+| `decayBlocksPerPass` | `16` | 1 to 512 | Most blocks decayed per pass. |
+
+### `compat.hbm.content`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Teach Nuclear Radiation the elements and items HBM has. Off: nothing of HBM's content is registered. |
+| `registerIsotopes` | `true` | true / false | Add HBM's missing elements (Tc-99, Ra-226, Schrabidium, Balefire ...) to Nuclear Radiation. |
+| `registerBindings` | `true` | true / false | Only in NR_ONLY mode: give HBM items a Nuclear Radiation binding. In MIRROR mode HBM irradiates them itself, bindings would count twice. |
+| `itemBqPerHbmRad` | `1.95e+13` | 1 to 1e+30 | Becquerel of an item binding per RAD/s of its HBM radiation. |
+
+### `compat.ntm_space`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | NTM Space Continuum support: space radiation scaling. |
+| `registerIsotopes` | `true` | true / false | Add the extra elements NTM Space defines to Nuclear Radiation. |
+| `ambientScale` | `1` | 0 to 100 | Extra factor on the HBM radiation read in NTM Space dimensions, on top of NTM Space's own multiplier. |
+| `dimensionNamespace` | `ntmspace` | text | Namespace of the NTM Space dimensions. |
+
+### `compat.mekanism`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Mekanism support. Off: Mekanism's Geiger counter, Dosimeter and HUD show only Mekanism's own radiation and its mixins are not applied after a restart. |
+| `radiationMode` | `INHERIT` | one of the listed modes (INHERIT / NR_ONLY / MIRROR) | INHERIT uses radiation.defaultMode. NR_ONLY: Mekanism's own radiation damage is skipped, only Nuclear Radiation hurts. MIRROR: Mekanism keeps its damage too. In both modes Mekanism's devices show Nuclear Radiation's level. |
+| `svScale` | `1` | 0 to 1000 | Calibration: factor from Nuclear Radiation Sv/h to the level Mekanism's devices show. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used when this compat has to create a source. |
+
+### `compat.create_nuclear`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Create Nuclear support. Nuclear Radiation already switches off Create Nuclear's own dose, effect and damage. This compat gives Nuclear Radiation the radioactive items and irradiated biomes Create Nuclear defines. |
+| `registerItemBindings` | `true` | true / false | Give every item Create Nuclear marks as radioactive a Nuclear Radiation binding. Items Nuclear Radiation already knows are skipped. |
+| `biomeMirror` | `true` | true / false | A player standing in an irradiated biome of Create Nuclear gets a Nuclear Radiation source at their feet. Off: no player scan at all. |
+| `intervalTicks` | `20` | 1 to 200 | Ticks between two biome passes. |
+| `itemBqPerValue` | `1.95e+13` | 1 to 1e+30 | Calibration: Becquerel of an item binding per point of Create Nuclear radiation value. |
+| `biomeBqPerValue` | `1e+14` | 1 to 1e+30 | Calibration: Becquerel of the biome source per point of Create Nuclear biome radiation. Check /nrc radstatus and adjust. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for biome sources and for items with no better match. |
+
+### `compat.crowns`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Create: CROWNS support. Running fuel assemblies become Nuclear Radiation sources. Off: the assembly mixin is not applied after a restart. |
+| `intervalTicks` | `20` | 5 to 200 | Ticks between two updates of one assembly. |
+| `bqPerActivity` | `1e+12` | 1 to 1e+30 | Calibration: Becquerel of an assembly source per point of CROWNS radioactive activity. |
+| `minActivity` | `0.001` | 0 to 1000 | Assemblies below this activity send nothing to Nuclear Radiation. |
+| `maxSources` | `256` | 1 to 4096 | Most assembly sources alive at once. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for assembly sources. |
+
+### `compat.alexs_caves`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Alex's Caves support. Off: no mixin is applied after a restart and nothing is registered. |
+| `radiationMode` | `INHERIT` | one of the listed modes (INHERIT / NR_ONLY / MIRROR) | INHERIT uses radiation.defaultMode. NR_ONLY: the Irradiated effect and radioactive items no longer hurt by themselves, Nuclear Radiation does the damage. MIRROR: Alex's Caves keeps its own damage and Nuclear Radiation sees the effect as well, so both hurt. |
+| `intervalTicks` | `20` | 1 to 200 | Ticks between two passes over the players that carry the Irradiated effect. |
+| `bqPerEffectLevel` | `1e+14` | 1 to 1e+30 | Calibration: Becquerel of the source that follows an irradiated player, per effect level (amplifier + 1). Check /nrc radstatus and adjust. |
+| `registerItemBindings` | `true` | true / false | Give Alex's Caves radioactive items (uranium, waste, fissile core ...) a Nuclear Radiation binding. They stop applying the effect from the inventory in NR_ONLY mode. |
+| `itemBqPerChance` | `2e+16` | 1 to 1e+30 | Calibration: Becquerel of an item binding per point of the item's own irradiation chance (uranium has 0.001). |
+| `hazmatProtection` | `true` | true / false | Give the Alex's Caves hazmat suit protection against Nuclear Radiation. |
+| `hazmatPerPiece` | `0.5` | 0 to 1 | Protection of one hazmat piece. Pieces combine, 0.5 gives 94% with the full suit. |
+| `isotope` | `nr:u_238` | text | Nuclear Radiation isotope used for the player source and for items with no better match. |
+
+### `compat.potr`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Pollution of the Realms support: radioactive dust in smoke. Burning or smelting radioactive items puts activity into the air of a chunk, it drifts with PotR's wind, rain washes it to the ground and it becomes Nuclear Radiation sources. Off: no mixin is applied after a restart and nothing is simulated. |
+| `passTicks` | `100` | 20 to 1200 | Ticks between two simulation passes (decay, wind, rain, source updates). |
+| `maxChunks` | `256` | 8 to 4096 | Most chunks that may hold airborne or ground activity at once, over all dimensions. |
+| `minBq` | `1e+09` | 1 to 1e+30 | A chunk below this activity (air and ground) is forgotten and its sources are removed. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope of the dust and fallout sources. |
+| `furnaceSmoke` | `true` | true / false | A lit furnace, smoker or blast furnace smelting a radioactive item releases part of its activity as dust. Off: furnaces are never touched. |
+| `furnaceShare` | `0.02` | 0 to 1 | Share of the input stack's activity released per second of smelting. |
+| `campfireSmoke` | `true` | true / false | A lit campfire cooking a radioactive item releases dust. Off: campfires are never touched. |
+| `campfireShare` | `0.05` | 0 to 1 | Share of the cooked stack's activity released per second. Open fires hold the dust worse than furnaces. |
+| `airHalfLifeSeconds` | `300` | 10 to 86400 | Seconds until half of the airborne activity of a chunk has dispersed. |
+| `airAltitude` | `24` | 0 to 128 | Blocks above the surface where the airborne source sits. Higher means less dose at ground level. |
+| `wind` | `true` | true / false | Airborne activity drifts with the wind direction PotR reports. Off: it stays in the chunk where it was released. |
+| `windShift` | `0.35` | 0 to 1 | Share of a chunk's airborne activity that moves one chunk downwind per pass. |
+| `windPollutant` | `carbon` | text | PotR pollutant whose motion direction counts as the wind. |
+| `rainWashout` | `true` | true / false | Rain brings airborne activity down as ground fallout. Off: nothing is ever deposited. |
+| `rainoutShare` | `0.3` | 0 to 1 | Share of the airborne activity deposited per pass while it rains over the chunk. |
+| `acidRainMultiplier` | `2` | 1 to 20 | Factor on the rainout while PotR sulfur pollution is present in the chunk (acid rain). |
+| `groundHalfLifeSeconds` | `7200` | 10 to 8.64e+06 | Seconds until half of the ground fallout of a chunk has decayed or been washed away. |
+| `fireResuspension` | `true` | true / false | Fire over a contaminated chunk lifts ground fallout back into the air. Off: fire is never touched. |
+| `fireShare` | `0.01` | 0 to 1 | Share of the chunk's ground fallout lifted per fire tick. |
+| `respirators` | `true` | true / false | PotR respirators protect against Nuclear Radiation particles and gas. |
+| `respiratorFilterCheck` | `true` | true / false | A PotR respirator protects only while PotR counts it as working (filter not used up, mask not broken). Off: it protects as long as it is worn. Needs the PotR mixins, a restart applies a change of compat.potr.enabled. |
+| `respiratorProtection` | `0.7` | 0 to 1 | Alpha and beta protection of a worn respirator. Gamma and neutrons are not stopped by a filter. |
+
+### `compat.pollutant_pump`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Pollutant Pump support. The pump cleans airborne activity together with the pollutant it sucks. Needs the PotR compat. |
+| `scrubPerUnit` | `0.002` | 0 to 1 | Share of the chunk's airborne activity removed per unit of pollutant sucked. |
+| `moveOpenAir` | `true` | true / false | When the pump vents into open air the removed activity appears at the vent. Off: it is destroyed. |
+
+### `compat.adchimneys`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Advanced Chimneys support. Dust of a furnace below a chimney leaves at the top of the chimney. Needs the PotR compat. |
+| `maxHeight` | `64` | 1 to 256 | Most chimney blocks followed upwards. |
+
+### `compat.burnt`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Burnt support: Burnt's fires and smouldering blocks lift fallout, and Burnt's wind carries it. Needs the PotR compat. Off: the Burnt mixin is not applied after a restart. |
+| `fireMultiplier` | `1.5` | 0 to 20 | Factor on potr fireShare for vanilla fire while Burnt is installed. |
+| `smolderResuspension` | `true` | true / false | Burnt's smouldering blocks over a contaminated chunk lift ground fallout back into the air. Off: smouldering never touches fallout. |
+| `smolderShare` | `0.005` | 0 to 1 | Share of the chunk's ground fallout lifted per smouldering tick that Burnt reports. |
+| `igniteBurst` | `true` | true / false | A block that Burnt sets on fire over a contaminated chunk lifts a one-time burst of fallout. Off: igniting never touches fallout. |
+| `igniteShare` | `0.03` | 0 to 1 | Share of the chunk's ground fallout lifted when Burnt ignites a block. |
+| `useBurntWind` | `true` | true / false | Fallout drifts along Burnt's wind (angle and speed, also fed by Weather2, Living Wind and the other wind mods Burnt bridges) instead of PotR's wind. Off, or when Burnt's wind is switched off: PotR's wind is used. |
+| `windReferenceSpeed` | `10` | 0.1 to 1000 | Burnt wind speed at which the drift equals compat.potr.windShift. Faster wind drifts more, slower wind less. |
+| `windMaxFactor` | `3` | 1 to 20 | Largest factor the Burnt wind speed may put on the drift. |
+
+### `compat.nr_optimizations`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart. |
+| `nearbyRadiusCap` | `16` | 4 to 256 | Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity. |
+| `mutationCheckEveryNthCall` | `1` | 1 to 100 | Only every Nth mutation check of an entity really runs, counted in Nuclear Radiation samples. 1 = off, vanilla behaviour. The saving is small, measure with spark before raising it. |
+| `skippedEntityNamespaces` | `` | text | Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity. |
+

@@ -15,11 +15,12 @@ import net.minecraft.world.entity.LivingEntity;
 public abstract class NrEntityIgnoreMixin {
     @Inject(method = "shouldSkip", at = @At("HEAD"), cancellable = true, require = 0)
     private static void nrc$skipConfigured(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-        MixinLedger.hit("NrEntityIgnoreMixin");
         try {
-            if (NrOptimizations.INSTANCE.skipEntity(entity)) cir.setReturnValue(Boolean.TRUE);
-        } catch (Throwable ignored) {
-            // NR keeps its own filter
+            if (!NrOptimizations.INSTANCE.skipEntity(entity)) return;
+            MixinLedger.hit("NrEntityIgnoreMixin");
+            cir.setReturnValue(Boolean.TRUE);
+        } catch (Throwable t) {
+            NrOptimizations.INSTANCE.recordError(t);
         }
     }
 }

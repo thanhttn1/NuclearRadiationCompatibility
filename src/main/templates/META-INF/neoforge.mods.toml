@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
-issueTrackerURL=""
+issueTrackerURL="https://github.com/thanhttn1/NuclearRadiationCompatibility/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -24,6 +24,9 @@ config="${mod_id}.crowns.mixins.json"
 
 [[mixins]]
 config="${mod_id}.potr.mixins.json"
+
+[[mixins]]
+config="${mod_id}.burnt.mixins.json"
 
 [[mixins]]
 config="${mod_id}.alexscaves.mixins.json"

@@ -51,8 +51,8 @@ public final class PumpBridge extends GuardedModule {
         amount = Reflect.method(base, "getAmount");
         destination = Reflect.method(base, "getDestination");
         if (listening) return;
-        listening = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, (Class<Event>) Reflect.cls(EVENT + "$Post"), this::onSucked);
+        listening = true;
     }
 
     private void onSucked(Event event) {

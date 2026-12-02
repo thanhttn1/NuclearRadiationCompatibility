@@ -23,8 +23,10 @@ import me.thanhtnt2.nrcompat.core.config.NrcConfig;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.event.ServerEvents;
 import me.thanhtnt2.nrcompat.core.module.ModuleRegistry;
+import me.thanhtnt2.nrcompat.core.nr.NrReloadHooks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -36,10 +38,7 @@ public final class NuclearRadiationCompatibility {
     public static final String MODID = "nuclearradiationcompatibility";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    private final IEventBus modBus;
-
     public NuclearRadiationCompatibility(IEventBus modBus, ModContainer container) {
-        this.modBus = modBus;
         container.registerConfig(ModConfig.Type.COMMON, NrcConfig.SPEC);
         modBus.addListener(this::onConfig);
         modBus.addListener(this::onCommonSetup);
@@ -69,7 +68,8 @@ public final class NuclearRadiationCompatibility {
             ModuleRegistry.register(BurntBridge.INSTANCE);
             ModuleRegistry.register(NrOptimizations.INSTANCE);
             RegisterCompatModulesEvent registration = new RegisterCompatModulesEvent();
-            modBus.post(registration);
+            ModLoader.postEvent(registration);
+            NrReloadHooks.install();
             registration.getModules().forEach(ModuleRegistry::register);
         });
     }

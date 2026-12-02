@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1
+
+- PotR respirators no longer protect against Nuclear Radiation once PotR counts them as not working (filter used up or broken). New option `compat.potr.respiratorFilterCheck`.
+- Burnt: fallout drifts with Burnt's wind (direction and strength), smouldering and igniting blocks lift fallout back into the air. New options `smolderResuspension`, `smolderShare`, `igniteBurst`, `igniteShare`, `useBurntWind`, `windReferenceSpeed`, `windMaxFactor`. The Burnt mixin follows `compat.burnt.enabled`.
+- PotR fallout decays by elapsed game time, also in unloaded chunks, and no longer loads chunks to refresh sources. Existing saves keep their fallout.
+- Config screen: a compat whose mod is not installed shows "Not installed" and cannot be edited. Compat groups show their module state while a world is open, and switches that need a restart are marked.
+- Optimisations: the mutation throttle now hooks Nuclear Radiation's mutation processor and counts samples instead of ticks (default off, `mutationCheckEveryNthCall` = 1), skip results are cached per entity type, mixin errors reach the guard instead of being swallowed, the radius cap is logged at start. Each optimisation mixin works on its own.
+- HBM `NR_ONLY`: radiation sections are cleared on server start and stop, new option `maxSectionsPerLevel` limits the spreading.
+- Reload handling uses Nuclear Radiation's own reload hooks (with the tag update as fallback) and runs once per reload.
+- Config file reading no longer breaks on trailing comments. Duplicate module ids are ignored. `RegisterCompatModulesEvent` reaches the mod bus of every mod. Cheaper mixin hit counting.
+- Documentation moved to `docs/features.md`, the README shows a table.
+
 ## 1.3.0
 
 - Pollution of the Realms support. Radioactive items smelted or cooked release dust that drifts with PotR's wind, is washed down by rain (faster in acid rain), becomes Nuclear Radiation sources, and is lifted again by fire. PotR respirators protect against Nuclear Radiation particles and gas.

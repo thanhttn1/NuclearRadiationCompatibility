@@ -65,6 +65,19 @@ public abstract class GuardedModule implements CompatModule {
         return List.of();
     }
 
+    /** Empty when the mixins this module needs are in place, otherwise the reason. Override when only some of them are essential. */
+    protected String mixinProblem() {
+        for (String mixin : requiredMixins()) {
+            if (!MixinLedger.isApplied(mixin)) return mixin + ": " + MixinLedger.skipReason(mixin);
+        }
+        return "";
+    }
+
+    /** Extra text shown next to the ACTIVE status, for example a mixin that is missing but not essential. */
+    protected String activeNote() {
+        return "";
+    }
+
     /** Mod id to accepted version prefixes. Used by the version policy. */
     protected Map<String, List<String>> knownVersions() {
         return Map.of();
@@ -100,15 +113,16 @@ public abstract class GuardedModule implements CompatModule {
             return CompatStatus.VERSION_UNSUPPORTED;
         }
         if (nativeCompat()) return CompatStatus.NATIVE_COMPAT;
-        for (String mixin : requiredMixins()) {
-            if (MixinLedger.isApplied(mixin)) continue;
-            lastDetail = mixin + ": " + MixinLedger.skipReason(mixin);
+        String mixinProblem = mixinProblem();
+        if (!mixinProblem.isEmpty()) {
+            lastDetail = mixinProblem;
             return CompatStatus.MIXIN_MISSING;
         }
         if (!probed) {
             probe();
             probed = true;
         }
+        lastDetail = activeNote();
         return CompatStatus.ACTIVE;
     }
 

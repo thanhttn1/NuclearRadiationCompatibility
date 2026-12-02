@@ -11,6 +11,7 @@ public final class NrArmor {
     private final Constructor<?> protectionConstructor;
     private final Method registerProtection;
     private final Method rebuildProtection;
+    private final Object noProtection;
 
     public NrArmor() {
         Class<?> registry = Reflect.cls("igentuman.nr.api.shielding.ArmorProtectionRegistry");
@@ -20,12 +21,22 @@ public final class NrArmor {
         } catch (NoSuchMethodException e) {
             throw new ApiMismatchException("ArmorProtectionRegistry.Protection(double x4, boolean) not found");
         }
+        try {
+            noProtection = protection.getField("NONE").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new ApiMismatchException("ArmorProtectionRegistry.Protection.NONE not found");
+        }
         registerProtection = Reflect.staticMethod(registry, "register", Item.class, protection);
         rebuildProtection = Reflect.staticMethod(registry, "rebuild");
     }
 
     public void register(Item item, double xray, double alpha, double beta, double neutron, boolean gas) throws ReflectiveOperationException {
         registerProtection.invoke(null, item, protectionConstructor.newInstance(xray, alpha, beta, neutron, gas));
+    }
+
+    /** The value NR itself uses for "this item protects against nothing". */
+    public Object none() {
+        return noProtection;
     }
 
     public void rebuild() throws ReflectiveOperationException {

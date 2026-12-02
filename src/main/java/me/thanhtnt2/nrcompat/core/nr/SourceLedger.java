@@ -51,10 +51,10 @@ public final class SourceLedger {
         return Files.exists(file) ? Files.readAllLines(file) : List.of();
     }
 
-    public static void forEachLine(MinecraftServer server, String name, BiConsumer<ServerLevel, String[]> consumer, int parts) throws IOException {
+    public static void forEachLine(MinecraftServer server, String name, BiConsumer<ServerLevel, String[]> consumer, int minParts) throws IOException {
         for (String line : readLines(server, name)) {
             String[] fields = line.split("\\|");
-            if (fields.length != parts) continue;
+            if (fields.length < minParts) continue;
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(fields[0])));
             if (level != null) consumer.accept(level, fields);
         }

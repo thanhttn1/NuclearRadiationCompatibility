@@ -22,6 +22,10 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String AC_ITEM = "com.github.alexmodguy.alexscaves.server.item.RadioactiveItem";
     private static final String AC_BLOCK_ITEM = "com.github.alexmodguy.alexscaves.server.item.RadioactiveBlockItem";
     private static final String INVENTORY_TICK = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;" + ENTITY + "IZ)V";
+    private static final String ADPOTHER = "com.endertech.minecraft.mods.adpother.AdPother";
+    private static final String NR_PROTECTION = "igentuman.nr.api.shielding.ArmorProtectionRegistry";
+    private static final String BURNT_BRIDGE = "net.pixelbank.burnt.compat.AdPotherBridge";
+    private static final String FIRE_HOOK_ARGS = "(Lnet/minecraft/world/level/LevelAccessor;" + POS + "Lnet/minecraft/world/level/block/state/BlockState;)V";
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
 
     /** What one mixin needs: switch, target class, required methods and a test for "already done by the original mod". */
@@ -52,8 +56,8 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
             Map.entry("NrNearbyRadiusCapMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityDoseProcessor", List.of(
                     new Method("computeNearbyEntities", "(" + SERVER_LEVEL + LIVING + "DDLigentuman/nr/api/shielding/ArmorProtectionRegistry$Protection;J)"
                             + "Ligentuman/nr/radiation/simulation/entity/EntityDoseProcessor$Dose;")), NEVER)),
-            Map.entry("NrMutationThrottleMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.recipe.MutationRecipe", List.of(
-                    new Method("matchesEntity", "(" + LIVING + ")Z")), NEVER)),
+            Map.entry("NrMutationThrottleMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.MutationProcessor", List.of(
+                    new Method("tryMutate", "(" + SERVER_LEVEL + LIVING + "Ligentuman/nr/radiation/storage/EntityRadiationData;)V")), NEVER)),
             Map.entry("NrEntityIgnoreMixin", new Rule(EarlyConfig.NR_OPTIMIZATIONS, "igentuman.nr.radiation.simulation.entity.EntityIgnoreFilter", List.of(
                     new Method("shouldSkip", "(" + LIVING + ")Z")), NEVER)),
             Map.entry("AcIrradiatedEffectMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_EFFECT, List.of(
@@ -68,6 +72,11 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                             + "Lnet/minecraft/world/level/block/entity/CampfireBlockEntity;)V")), NEVER)),
             Map.entry("FalloutFireMixin", new Rule(EarlyConfig.POTR, "net.minecraft.world.level.block.FireBlock", List.of(
                     new Method("tick", "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V")), NEVER)),
+            Map.entry("PotrRespiratorMixin", new Rule(EarlyConfig.POTR, NR_PROTECTION, List.of(
+                    new Method("get", "(Lnet/minecraft/world/item/ItemStack;)L" + NR_PROTECTION.replace('.', '/') + "$Protection;")), NEVER)),
+            Map.entry("BurntFireHooksMixin", new Rule(EarlyConfig.BURNT, BURNT_BRIDGE, List.of(
+                    new Method("onSmolderingTick", FIRE_HOOK_ARGS),
+                    new Method("onBlockIgnited", FIRE_HOOK_ARGS)), NEVER)),
             Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)));
 
@@ -85,8 +94,8 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         Rule rule = RULES.get(simpleName);
         if (rule == null) return reject(simpleName, "no rule registered, refusing to apply an unknown mixin");
         try {
-            if (simpleName.startsWith("Fallout") && !Reflect.exists("com.endertech.minecraft.mods.adpother.AdPother")) return reject(simpleName, "Pollution of the Realms is not installed");
-        if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
+            if (needsAdPother(simpleName) && TargetShape.bytesOf(ADPOTHER) == null) return reject(simpleName, "Pollution of the Realms is not installed");
+            if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
             String shapeProblem = TargetShape.firstProblem(rule.target(), rule.methods());
             if (!shapeProblem.isEmpty()) return reject(simpleName, shapeProblem);
             if (rule.nativeCompat().getAsBoolean()) return reject(simpleName, "the original mod already ships this compat");
@@ -94,6 +103,10 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
             return reject(simpleName, "guard failed: " + t);
         }
         return true;
+    }
+
+    private static boolean needsAdPother(String mixin) {
+        return mixin.startsWith("Fallout") || mixin.startsWith("PotrRespirator") || mixin.startsWith("BurntFire");
     }
 
     private static boolean reject(String mixin, String reason) {

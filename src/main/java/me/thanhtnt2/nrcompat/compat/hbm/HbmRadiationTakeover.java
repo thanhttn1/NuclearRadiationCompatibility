@@ -236,6 +236,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
                 if (decayed(cell, now) >= Settings.takeoverSpreadMinRad) active.add(cell);
             }
         }
+        int room = Settings.takeoverMaxSections - sectionCount();
         for (Cell cell : active) {
             double current;
             synchronized (cell) {
@@ -249,6 +250,8 @@ public final class HbmRadiationTakeover extends GuardedModule {
                 if (neighbour == null) continue;
                 double other = get(level, neighbour);
                 if (other >= current) continue;
+                // a neighbour below the tracking threshold would become a new section, which the cap limits
+                if (other < Settings.takeoverMinRad && room-- <= 0) continue;
                 double flow = rate / 6.0D * (current - other);
                 increment(level, neighbour, flow, Double.MAX_VALUE);
                 increment(level, cell.center, -flow, Double.MAX_VALUE);
@@ -369,6 +372,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
             handshake(server);
             int purged = SourceLedger.purge(server, LEDGER, nr);
             if (purged > 0) NuclearRadiationCompatibility.LOGGER.info("Removed {} orphan radiation sources", purged);
+            cells.clear();
             SourceLedger.forEachLine(server, CELLS, (level, f) -> {
                 long key = Long.parseLong(f[1]);
                 cells.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>()).put(key, newCell(level, key, Double.parseDouble(f[2])));
@@ -390,7 +394,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
         if (cells.isEmpty() || nr == null) return;
         guarded(() -> {
             saveCells(server);
-            clearAll(server, true);
+            clearAll(server, false);
         });
     }
 

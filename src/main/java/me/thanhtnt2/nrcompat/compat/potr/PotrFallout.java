@@ -8,13 +8,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import me.thanhtnt2.nrcompat.compat.adchimneys.ChimneyBridge;
 import me.thanhtnt2.nrcompat.compat.burnt.BurntBridge;
 import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
+import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
 import me.thanhtnt2.nrcompat.core.nr.NrAccess;
@@ -28,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -63,10 +67,14 @@ public final class PotrFallout extends GuardedModule {
         Object groundSource;
         UUID groundId;
         double groundShown;
+        long lastTick;
     }
 
     private final Map<Key, Cell> cells = new HashMap<>();
     private final Map<Item, Double> itemActivity = new HashMap<>();
+    private final Map<Item, Object> respiratorUnits = new ConcurrentHashMap<>();
+    private volatile Set<Item> respiratorItems = Set.of();
+    private long now;
     private NrAccess nr;
     private NrArmor armor;
     private Method profileOf;
@@ -77,6 +85,9 @@ public final class PotrFallout extends GuardedModule {
     private Method motionFacing;
     private Method chunkPollutionAt;
     private Method infoFor;
+    private Field respiratorsField;
+    private Method respiratorGet;
+    private Method respiratorFunctional;
     private String windName = "";
     private Object windPollutant;
     private Object sulfurPollutant;
@@ -98,6 +109,12 @@ public final class PotrFallout extends GuardedModule {
     }
 
     @Override
+    protected String activeNote() {
+        boolean wanted = Settings.potrRespirators && Settings.potrRespiratorFilter;
+        return wanted && !MixinLedger.isApplied("PotrRespiratorMixin") ? "respirator filter check inactive: " + MixinLedger.skipReason("PotrRespiratorMixin") : "";
+    }
+
+    @Override
     protected Map<String, List<String>> knownVersions() {
         return Map.of("nuclear_radiation", List.of("1.0."), MODID, List.of("9."));
     }
@@ -108,10 +125,13 @@ public final class PotrFallout extends GuardedModule {
         getInstance = Reflect.staticMethod(mod, "getInstance");
         try {
             pollutantsField = mod.getField("pollutants");
+            respiratorsField = mod.getField("respirators");
         } catch (NoSuchFieldException e) {
-            throw new ApiMismatchException("AdPother#pollutants not found");
+            throw new ApiMismatchException("AdPother#pollutants or #respirators not found");
         }
         findByName = Reflect.method(pollutantsField.getType(), "findByName", String.class);
+        respiratorGet = Reflect.method(respiratorsField.getType(), "get", ItemStack.class);
+        respiratorFunctional = Reflect.method(Reflect.cls(PACKAGE + "init.Respirators$Respirator"), "isFunctional", ItemStack.class, LivingEntity.class);
         Class<?> pollutant = Reflect.cls(PACKAGE + "blocks.Pollutant");
         motionFacing = Reflect.method(pollutant, "getMotionFacing", LevelAccessor.class, BlockPos.class);
         chunkPollutionAt = Reflect.staticMethod(Reflect.cls(PACKAGE + "pollution.WorldData"), "getChunkPollution", Level.class, BlockPos.class);
@@ -140,12 +160,19 @@ public final class PotrFallout extends GuardedModule {
     // random ticks only reach loaded fires, a chunk lookup is all it costs
     public void onFire(ServerLevel level, BlockPos pos) {
         if (!Settings.potrFire || !isActive()) return;
+        lift(level, pos, Settings.potrFireFraction * BurntBridge.INSTANCE.fireFactor());
+    }
+
+    /** Moves a share of the chunk's ground fallout back into the air. @return true when something was lifted */
+    public boolean lift(ServerLevel level, BlockPos pos, double fraction) {
+        if (!isActive() || fraction <= 0.0D) return false;
         Cell cell = cells.get(new Key(level.dimension(), ChunkPos.asLong(pos)));
-        if (cell == null || cell.ground <= 0.0D) return;
-        double lifted = cell.ground * Math.min(1.0D, Settings.potrFireFraction * BurntBridge.INSTANCE.fireFactor());
+        if (cell == null || cell.ground <= 0.0D) return false;
+        double lifted = cell.ground * Math.min(1.0D, fraction);
         cell.ground -= lifted;
         addAir(cell, lifted, pos.getY());
-        Log.verbose("[{}] fire at {} lifted {} Bq", ID, pos, lifted);
+        Log.verbose("[{}] fire lifted {} Bq at {}", ID, lifted, pos);
+        return true;
     }
 
     private static boolean isLit(BlockState state) {
@@ -199,6 +226,7 @@ public final class PotrFallout extends GuardedModule {
         if (cell != null) return cell;
         if (cells.size() >= Settings.potrMaxCells) return null;
         cell = new Cell();
+        cell.lastTick = now;
         cells.put(key, cell);
         return cell;
     }
@@ -212,6 +240,7 @@ public final class PotrFallout extends GuardedModule {
     @Override
     public void onServerTick(MinecraftServer server) {
         if (nr == null) return;
+        now = server.overworld().getGameTime();
         if (!isActive()) {
             if (!cells.isEmpty()) guarded(() -> clear(server));
             return;
@@ -222,17 +251,14 @@ public final class PotrFallout extends GuardedModule {
 
     private void pass(MinecraftServer server) throws Exception {
         Log.verbose("[{}] pass over {} chunks", ID, cells.size());
-        double seconds = Settings.potrPassTicks / 20.0D;
-        double airKeep = Math.pow(0.5D, seconds / Settings.potrAirHalfLife);
-        double groundKeep = Math.pow(0.5D, seconds / Settings.potrGroundHalfLife);
         Map<Key, double[]> drift = new HashMap<>();
         for (Map.Entry<Key, Cell> entry : new ArrayList<>(cells.entrySet())) {
+            Cell cell = entry.getValue();
+            decay(cell);
             ServerLevel level = server.getLevel(entry.getKey().dimension());
             ChunkPos chunk = new ChunkPos(entry.getKey().chunk());
+            // unloaded chunks only decay, probing their surface would force them to load
             if (level == null || !level.hasChunk(chunk.x, chunk.z)) continue;
-            Cell cell = entry.getValue();
-            cell.air *= airKeep;
-            cell.ground *= groundKeep;
             BlockPos surface = surface(level, chunk);
             if (Settings.potrRain) rain(level, surface, cell);
             if (Settings.potrWind) wind(level, surface, entry.getKey(), chunk, cell, drift);
@@ -241,6 +267,16 @@ public final class PotrFallout extends GuardedModule {
         refreshSources(server);
         if (++passes % SAVE_EVERY_PASSES == 0) saveState(server);
         if (ledgerDirty) writeLedger(server);
+    }
+
+    // decay follows elapsed game time, so a chunk that was unloaded for hours still cools down
+    private void decay(Cell cell) {
+        long elapsed = now - cell.lastTick;
+        cell.lastTick = now;
+        if (elapsed <= 0L) return;
+        double seconds = elapsed / 20.0D;
+        cell.air *= Math.pow(0.5D, seconds / Settings.potrAirHalfLife);
+        cell.ground *= Math.pow(0.5D, seconds / Settings.potrGroundHalfLife);
     }
 
     private static BlockPos surface(ServerLevel level, ChunkPos chunk) {
@@ -267,9 +303,10 @@ public final class PotrFallout extends GuardedModule {
 
     private void wind(ServerLevel level, BlockPos surface, Key key, ChunkPos chunk, Cell cell, Map<Key, double[]> drift) throws ReflectiveOperationException {
         if (cell.air < Settings.potrMinBq) return;
-        Direction direction = windAt(level, surface);
-        if (direction == null) return;
-        double moved = cell.air * Settings.potrWindShift;
+        BurntBridge.Wind wind = windAt(level, surface);
+        if (wind == null) return;
+        Direction direction = wind.direction();
+        double moved = cell.air * Math.min(1.0D, Settings.potrWindShift * wind.strength());
         cell.air -= moved;
         Key next = new Key(key.dimension(), ChunkPos.asLong(chunk.x + direction.getStepX(), chunk.z + direction.getStepZ()));
         double[] slot = drift.computeIfAbsent(next, k -> new double[2]);
@@ -283,19 +320,22 @@ public final class PotrFallout extends GuardedModule {
             if (cell == null) {
                 if (cells.size() >= Settings.potrMaxCells) return;
                 cell = new Cell();
+                cell.lastTick = now;
                 cells.put(key, cell);
             }
             addAir(cell, slot[0], slot[1]);
         });
     }
 
-    private Direction windAt(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
+    private BurntBridge.Wind windAt(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
+        BurntBridge.Wind burnt = BurntBridge.INSTANCE.windFor(level);
+        if (burnt != null) return burnt.strength() <= 0.0D ? null : burnt;
         Object wind = wind();
         if (wind == null) return null;
         Optional<?> facing = (Optional<?>) motionFacing.invoke(wind, level, pos);
         if (facing.isEmpty()) return null;
         Direction direction = (Direction) facing.get();
-        return direction.getAxis().isHorizontal() ? direction : null;
+        return direction.getAxis().isHorizontal() ? new BurntBridge.Wind(direction, 1.0D) : null;
     }
 
     // PotR builds its pollutants after our probe, so they are looked up on first use
@@ -330,6 +370,7 @@ public final class PotrFallout extends GuardedModule {
                 cells.remove(entry.getKey());
                 continue;
             }
+            if (!level.hasChunk(chunk.x, chunk.z)) continue;
             int airY = (int) cell.airY + Settings.potrAirAltitude;
             updateAir(level, chunk, cell, airY);
             updateGround(level, chunk, cell);
@@ -409,7 +450,7 @@ public final class PotrFallout extends GuardedModule {
 
     private void saveState(MinecraftServer server) throws IOException {
         List<String> lines = new ArrayList<>();
-        cells.forEach((key, cell) -> lines.add(key.dimension().location() + "|" + key.chunk() + "|" + cell.air + "|" + cell.ground + "|" + cell.airY));
+        cells.forEach((key, cell) -> lines.add(key.dimension().location() + "|" + key.chunk() + "|" + cell.air + "|" + cell.ground + "|" + cell.airY + "|" + cell.lastTick));
         SourceLedger.write(server, STATE, lines);
     }
 
@@ -419,6 +460,7 @@ public final class PotrFallout extends GuardedModule {
         guarded(() -> {
             SourceLedger.purge(server, LEDGER, nr);
             cells.clear();
+            now = server.overworld().getGameTime();
             SourceLedger.forEachLine(server, STATE, (level, fields) -> restore(level, fields), 5);
         });
         onDataLoaded(server);
@@ -430,6 +472,7 @@ public final class PotrFallout extends GuardedModule {
             cell.air = Double.parseDouble(fields[2]);
             cell.ground = Double.parseDouble(fields[3]);
             cell.airY = Double.parseDouble(fields[4]);
+            cell.lastTick = fields.length > 5 ? Long.parseLong(fields[5]) : now;
             cells.put(new Key(level.dimension(), Long.parseLong(fields[1])), cell);
         } catch (NumberFormatException e) {
             Log.debug("[{}] skipped a damaged state line", ID);
@@ -440,18 +483,54 @@ public final class PotrFallout extends GuardedModule {
     @Override
     public void onDataLoaded(MinecraftServer server) {
         itemActivity.clear();
+        respiratorItems = Set.of();
         if (!isActive() || !Settings.potrRespirators) return;
         guarded(this::registerRespirators);
     }
 
     private void registerRespirators() throws ReflectiveOperationException {
         double particles = Settings.potrRespiratorParticles;
+        Set<Item> items = new java.util.HashSet<>();
         for (String name : RESPIRATORS) {
             Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(MODID, name)).orElse(null);
-            if (item != null) armor.register(item, 0.0D, particles, particles, 0.0D, true);
+            if (item == null) continue;
+            armor.register(item, 0.0D, particles, particles, 0.0D, true);
+            items.add(item);
         }
         armor.rebuild();
+        respiratorUnits.clear();
+        respiratorItems = Set.copyOf(items);
         Log.debug("[{}] respirator protection registered, {} against particles", ID, particles);
+    }
+
+    /** True when the stack is one of our respirators whose filter is used up, so NR must treat it as no protection. */
+    public boolean respiratorBlocked(ItemStack stack) {
+        if (!Settings.potrRespiratorFilter || !respiratorItems.contains(stack.getItem()) || !isActive()) return false;
+        try {
+            Object unit = respiratorUnit(stack);
+            if (unit == null) return false;
+            // the entity argument is unused by AdPother, only the stack decides
+            return !((Boolean) respiratorFunctional.invoke(unit, stack, null));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            recordError(e);
+            return false;
+        }
+    }
+
+    private Object respiratorUnit(ItemStack stack) throws ReflectiveOperationException {
+        Object cached = respiratorUnits.get(stack.getItem());
+        if (cached != null) return cached;
+        Object mod = getInstance.invoke(null);
+        if (mod == null) return null;
+        Optional<?> unit = (Optional<?>) respiratorGet.invoke(respiratorsField.get(mod), stack);
+        if (unit.isEmpty()) return null;
+        respiratorUnits.put(stack.getItem(), unit.get());
+        return unit.get();
+    }
+
+    /** NR's "no protection" value, or null when the module is not running. */
+    public Object noProtection() {
+        return armor == null ? null : armor.none();
     }
 
     @Override

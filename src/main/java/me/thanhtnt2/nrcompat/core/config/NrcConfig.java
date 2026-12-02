@@ -33,6 +33,7 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue TAKEOVER_HALF_LIFE;
     public static final ModConfigSpec.DoubleValue TAKEOVER_MIN_RAD;
     public static final ModConfigSpec.IntValue TAKEOVER_MAX_SOURCES;
+    public static final ModConfigSpec.IntValue TAKEOVER_MAX_SECTIONS;
     public static final ModConfigSpec.BooleanValue TAKEOVER_SPREAD;
     public static final ModConfigSpec.DoubleValue TAKEOVER_SPREAD_RATE;
     public static final ModConfigSpec.DoubleValue TAKEOVER_SPREAD_MIN_RAD;
@@ -101,6 +102,7 @@ public final class NrcConfig {
     public static final ModConfigSpec.BooleanValue POTR_FIRE;
     public static final ModConfigSpec.DoubleValue POTR_FIRE_FRACTION;
     public static final ModConfigSpec.BooleanValue POTR_RESPIRATORS;
+    public static final ModConfigSpec.BooleanValue POTR_RESPIRATOR_FILTER;
     public static final ModConfigSpec.DoubleValue POTR_RESPIRATOR_PARTICLES;
 
     public static final ModConfigSpec.BooleanValue PUMP_ENABLED;
@@ -112,6 +114,13 @@ public final class NrcConfig {
 
     public static final ModConfigSpec.BooleanValue BURNT_ENABLED;
     public static final ModConfigSpec.DoubleValue BURNT_FIRE_MULT;
+    public static final ModConfigSpec.BooleanValue BURNT_SMOLDER;
+    public static final ModConfigSpec.DoubleValue BURNT_SMOLDER_SHARE;
+    public static final ModConfigSpec.BooleanValue BURNT_IGNITE;
+    public static final ModConfigSpec.DoubleValue BURNT_IGNITE_SHARE;
+    public static final ModConfigSpec.BooleanValue BURNT_WIND;
+    public static final ModConfigSpec.DoubleValue BURNT_WIND_REFERENCE;
+    public static final ModConfigSpec.DoubleValue BURNT_WIND_MAX;
 
     public static final ModConfigSpec.BooleanValue OPT_ENABLED;
     public static final ModConfigSpec.IntValue OPT_RADIUS_CAP;
@@ -149,6 +158,7 @@ public final class NrcConfig {
         TAKEOVER_HALF_LIFE = decimal("halfLifeSeconds", 120.0D, 1.0D, 86400.0D, "Half life of the radiation kept per 16x16x16 section. HBM's own default is 120.");
         TAKEOVER_MIN_RAD = decimal("minRad", 0.05D, 0.0D, 100.0D, "Sections below this level are dropped.");
         TAKEOVER_MAX_SOURCES = integer("maxSourcesPerLevel", 1024, 16, 65536, "Most Nuclear Radiation sources created per dimension.");
+        TAKEOVER_MAX_SECTIONS = integer("maxSectionsPerLevel", 4096, 64, 262144, "Most radioactive sections tracked per dimension by the spreading. Radiation never spreads into a new section once the limit is reached. Sections written by HBM itself are not limited.");
         TAKEOVER_SPREAD = bool("spread", true, "Radiation diffuses into open neighbour sections. Off: no spreading work at all.");
         TAKEOVER_SPREAD_RATE = decimal("spreadRate", 0.15D, 0.0D, 0.6D, "Share of the level difference that flows per pass.");
         TAKEOVER_SPREAD_MIN_RAD = decimal("spreadMinRad", 0.5D, 0.0D, 100.0D, "Sections below this level do not spread.");
@@ -224,6 +234,7 @@ public final class NrcConfig {
         POTR_FIRE = bool("fireResuspension", true, "Fire over a contaminated chunk lifts ground fallout back into the air. Off: fire is never touched.");
         POTR_FIRE_FRACTION = decimal("fireShare", 0.01D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per fire tick.");
         POTR_RESPIRATORS = bool("respirators", true, "PotR respirators protect against Nuclear Radiation particles and gas.");
+        POTR_RESPIRATOR_FILTER = bool("respiratorFilterCheck", true, "A PotR respirator protects only while PotR counts it as working (filter not used up, mask not broken). Off: it protects as long as it is worn. Needs the PotR mixins, a restart applies a change of compat.potr.enabled.");
         POTR_RESPIRATOR_PARTICLES = decimal("respiratorProtection", 0.7D, 0.0D, 1.0D, "Alpha and beta protection of a worn respirator. Gamma and neutrons are not stopped by a filter.");
 
         section("compat.pollutant_pump");
@@ -236,13 +247,20 @@ public final class NrcConfig {
         CHIM_MAX_SCAN = integer("maxHeight", 64, 1, 256, "Most chimney blocks followed upwards.");
 
         section("compat.burnt");
-        BURNT_ENABLED = bool("enabled", true, "Burnt support. Burnt's long lasting fires lift more fallout. Needs the PotR compat.");
-        BURNT_FIRE_MULT = decimal("fireMultiplier", 1.5D, 0.0D, 20.0D, "Factor on potr fireShare while Burnt is installed.");
+        BURNT_ENABLED = bool("enabled", true, "Burnt support: Burnt's fires and smouldering blocks lift fallout, and Burnt's wind carries it. Needs the PotR compat. Off: the Burnt mixin is not applied after a restart.");
+        BURNT_FIRE_MULT = decimal("fireMultiplier", 1.5D, 0.0D, 20.0D, "Factor on potr fireShare for vanilla fire while Burnt is installed.");
+        BURNT_SMOLDER = bool("smolderResuspension", true, "Burnt's smouldering blocks over a contaminated chunk lift ground fallout back into the air. Off: smouldering never touches fallout.");
+        BURNT_SMOLDER_SHARE = decimal("smolderShare", 0.005D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per smouldering tick that Burnt reports.");
+        BURNT_IGNITE = bool("igniteBurst", true, "A block that Burnt sets on fire over a contaminated chunk lifts a one-time burst of fallout. Off: igniting never touches fallout.");
+        BURNT_IGNITE_SHARE = decimal("igniteShare", 0.03D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted when Burnt ignites a block.");
+        BURNT_WIND = bool("useBurntWind", true, "Fallout drifts along Burnt's wind (angle and speed, also fed by Weather2, Living Wind and the other wind mods Burnt bridges) instead of PotR's wind. Off, or when Burnt's wind is switched off: PotR's wind is used.");
+        BURNT_WIND_REFERENCE = decimal("windReferenceSpeed", 10.0D, 0.1D, 1000.0D, "Burnt wind speed at which the drift equals compat.potr.windShift. Faster wind drifts more, slower wind less.");
+        BURNT_WIND_MAX = decimal("windMaxFactor", 3.0D, 1.0D, 20.0D, "Largest factor the Burnt wind speed may put on the drift.");
 
         section("compat.nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");
         OPT_RADIUS_CAP = integer("nearbyRadiusCap", 16, 4, 256, "Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity.");
-        OPT_MUTATION_NTH = integer("mutationCheckEveryNthCall", 4, 1, 100, "Only every Nth mutation check per entity really runs. 1 = vanilla behaviour.");
+        OPT_MUTATION_NTH = integer("mutationCheckEveryNthCall", 1, 1, 100, "Only every Nth mutation check of an entity really runs, counted in Nuclear Radiation samples. 1 = off, vanilla behaviour. The saving is small, measure with spark before raising it.");
         OPT_SKIPPED_NAMESPACES = string("skippedEntityNamespaces", "", "Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity.");
     }
 

@@ -9,11 +9,11 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 @EventBusSubscriber(modid = NuclearRadiationCompatibility.MODID)
 public final class ServerEvents {
     private static volatile boolean serverRunning;
+    private static volatile boolean dataReloadPending;
 
     private ServerEvents() {}
 
@@ -29,6 +29,10 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (dataReloadPending) {
+            dataReloadPending = false;
+            ModuleRegistry.dataLoaded(event.getServer());
+        }
         ModuleRegistry.tick(event.getServer());
     }
 
@@ -40,13 +44,18 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         serverRunning = false;
+        dataReloadPending = false;
     }
 
-    // Nuclear Radiation wipes its isotopes and bindings on every datapack reload, so our additions go in again
+    /** Several reload hooks fire for one reload, so the work is done once on the next server tick. */
+    public static void requestDataReload() {
+        if (serverRunning) dataReloadPending = true;
+    }
+
+    // fallback for when Nuclear Radiation's own reload hooks are not available
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) return;
-        if (!serverRunning || ServerLifecycleHooks.getCurrentServer() == null) return;
-        ModuleRegistry.dataLoaded(ServerLifecycleHooks.getCurrentServer());
+        requestDataReload();
     }
 }

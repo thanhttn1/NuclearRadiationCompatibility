@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class NrcCommands {
     private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin",
+            "PotrRespiratorMixin", "BurntFireHooksMixin",
             "NrNearbyRadiusCapMixin", "NrMutationThrottleMixin", "NrEntityIgnoreMixin"};
 
     private NrcCommands() {}

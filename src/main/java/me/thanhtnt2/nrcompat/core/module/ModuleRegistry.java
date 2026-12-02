@@ -15,6 +15,10 @@ public final class ModuleRegistry {
     private ModuleRegistry() {}
 
     public static void register(CompatModule module) {
+        if (find(module.id()).isPresent()) {
+            NuclearRadiationCompatibility.LOGGER.warn("[{}] a module with this id is already registered, the second one is ignored", module.id());
+            return;
+        }
         MODULES.add(module);
     }
 
@@ -33,8 +37,15 @@ public final class ModuleRegistry {
         }
     }
 
+    // no lambda here, this runs for every module on every tick
     public static void tick(MinecraftServer server) {
-        for (CompatModule module : MODULES) isolate(module, () -> module.onServerTick(server));
+        for (CompatModule module : MODULES) {
+            try {
+                module.onServerTick(server);
+            } catch (Throwable t) {
+                fail(module, t);
+            }
+        }
     }
 
     public static void started(MinecraftServer server) {
@@ -64,8 +75,12 @@ public final class ModuleRegistry {
         try {
             action.run();
         } catch (Throwable t) {
-            if (module instanceof GuardedModule guarded) guarded.recordError(t);
-            else NuclearRadiationCompatibility.LOGGER.warn("[{}] failed", module.id(), t);
+            fail(module, t);
         }
+    }
+
+    private static void fail(CompatModule module, Throwable t) {
+        if (module instanceof GuardedModule guarded) guarded.recordError(t);
+        else NuclearRadiationCompatibility.LOGGER.warn("[{}] failed", module.id(), t);
     }
 }

@@ -14,6 +14,7 @@ public final class EarlyConfig {
     public static final String CROWNS = "compat.crowns.enabled";
     public static final String ALEXS_CAVES = "compat.alexs_caves.enabled";
     public static final String POTR = "compat.potr.enabled";
+    public static final String BURNT = "compat.burnt.enabled";
     public static final String NR_OPTIMIZATIONS = "compat.nr_optimizations.enabled";
 
     private static final Path FILE = Path.of("config", "nuclearradiationcompatibility-common.toml");
@@ -36,11 +37,23 @@ public final class EarlyConfig {
                 }
                 int equals = line.indexOf('=');
                 if (equals <= 0) continue;
-                VALUES.put(table + "." + line.substring(0, equals).strip(), line.substring(equals + 1).strip());
+                VALUES.put(table + "." + line.substring(0, equals).strip(), value(line.substring(equals + 1)));
             }
         } catch (IOException | RuntimeException ignored) {
             // unreadable file: everything counts as enabled
         }
+    }
+
+    // drops a trailing comment and quotes, so `enabled = false # off` still reads as false
+    private static String value(String raw) {
+        String text = raw.strip();
+        boolean quoted = text.startsWith("\"") || text.startsWith("'");
+        if (quoted) {
+            int end = text.indexOf(text.charAt(0), 1);
+            return end < 0 ? text.substring(1) : text.substring(1, end);
+        }
+        int hash = text.indexOf('#');
+        return (hash < 0 ? text : text.substring(0, hash)).strip().toLowerCase(java.util.Locale.ROOT);
     }
 
     public static synchronized boolean enabled(String key) {
