@@ -60,7 +60,7 @@ public final class CreateNuclearBridge extends GuardedModule {
         itemValue = Reflect.staticMethod(registry, "get", ItemStack.class);
         biomeValue = Reflect.staticMethod(registry, "get", ResourceKey.class);
         nr = new NrAccess(Settings.cnIsotope);
-        mirrors = new PlayerMirrors(LEDGER, nr);
+        mirrors = new PlayerMirrors(LEDGER, "createnuclear", nr);
     }
 
     @Override
@@ -109,7 +109,7 @@ public final class CreateNuclearBridge extends GuardedModule {
             if (player.isSpectator()) continue;
             ServerLevel level = player.serverLevel();
             double value = biomeValueAt(level, player);
-            if (value > 0.0D) mirrors.apply(level, player, value * Settings.cnBiomeBqPerValue);
+            if (value > 0.0D) mirrors.apply(level, player, value, Settings.cnBiomeBqPerValue);
         }
         mirrors.endPass(server);
     }

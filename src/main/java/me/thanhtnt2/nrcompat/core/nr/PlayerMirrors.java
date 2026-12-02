@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import me.thanhtnt2.nrcompat.api.event.ForeignSourceBridgeEvent;
 import me.thanhtnt2.nrcompat.core.Log;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -15,6 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.NeoForge;
 
 public final class PlayerMirrors {
     private static final double MOVE_LIMIT_SQ = 9.0D;
@@ -30,12 +32,14 @@ public final class PlayerMirrors {
     }
 
     private final String ledgerName;
+    private final String sourceModId;
     private final NrAccess nr;
     private final Map<UUID, Mirror> mirrors = new LinkedHashMap<>();
     private boolean ledgerDirty;
 
-    public PlayerMirrors(String ledgerName, NrAccess nr) {
+    public PlayerMirrors(String ledgerName, String sourceModId, NrAccess nr) {
         this.ledgerName = ledgerName;
+        this.sourceModId = sourceModId;
         this.nr = nr;
     }
 
@@ -43,8 +47,15 @@ public final class PlayerMirrors {
         mirrors.values().forEach(m -> m.seen = false);
     }
 
+    // addons can change or veto the value, a vetoed player is simply not marked as seen and loses the source at the end of the pass
+    public void apply(ServerLevel level, ServerPlayer player, double sourceValue, double bqPerUnit) throws ReflectiveOperationException {
+        ForeignSourceBridgeEvent event = NeoForge.EVENT_BUS.post(new ForeignSourceBridgeEvent(sourceModId, level, player, sourceValue));
+        if (event.isCanceled() || event.getAmount() <= 0.0D) return;
+        place(level, player, event.getAmount() * bqPerUnit);
+    }
+
     // a source follows the player after 3 blocks, strength changes under 10% are not worth an NR refresh
-    public void apply(ServerLevel level, ServerPlayer player, double bq) throws ReflectiveOperationException {
+    private void place(ServerLevel level, ServerPlayer player, double bq) throws ReflectiveOperationException {
         Mirror mirror = mirrors.get(player.getUUID());
         BlockPos pos = player.blockPosition();
         if (mirror != null && (mirror.dimension != level.dimension() || mirror.pos.distSqr(pos) > MOVE_LIMIT_SQ)) {

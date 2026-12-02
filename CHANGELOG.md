@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- New: SQ-Nuclear support. A player's SQ-Nuclear radiation becomes a Nuclear Radiation source, SQ-Nuclear's hazmat suit and respirator protect against Nuclear Radiation (a respirator without filter time does not), and in `NR_ONLY` Nuclear Radiation deals the damage instead of SQ-Nuclear's radiation sickness. Options under `compat.sq_nuclear`.
+- `ForeignSourceBridgeEvent` is now posted by every player bridge (HBM, Create Nuclear, Alex's Caves, SQ-Nuclear). Cancelling it removes the player's source.
+- The respirator filter mixin is now shared (`ArmorGuardMixin`), any compat can hide gear that has run out from Nuclear Radiation.
+- HBM: the extra isotopes are registered when the compat starts, so an incompatible Nuclear Radiation shows as `API_MISMATCH` right away.
+
 ## 1.3.1
 
 - PotR respirators no longer protect against Nuclear Radiation once PotR counts them as not working (filter used up or broken). New option `compat.potr.respiratorFilterCheck`.

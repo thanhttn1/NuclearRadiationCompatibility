@@ -122,6 +122,15 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue BURNT_WIND_REFERENCE;
     public static final ModConfigSpec.DoubleValue BURNT_WIND_MAX;
 
+    public static final ModConfigSpec.BooleanValue SQ_ENABLED;
+    public static final ModConfigSpec.ConfigValue<String> SQ_MODE;
+    public static final ModConfigSpec.IntValue SQ_INTERVAL;
+    public static final ModConfigSpec.DoubleValue SQ_BQ_PER_SVH;
+    public static final ModConfigSpec.DoubleValue SQ_MIN_SVH;
+    public static final ModConfigSpec.BooleanValue SQ_HAZMAT;
+    public static final ModConfigSpec.BooleanValue SQ_RESPIRATOR_FILTER;
+    public static final ModConfigSpec.ConfigValue<String> SQ_ISOTOPE;
+
     public static final ModConfigSpec.BooleanValue OPT_ENABLED;
     public static final ModConfigSpec.IntValue OPT_RADIUS_CAP;
     public static final ModConfigSpec.IntValue OPT_MUTATION_NTH;
@@ -256,6 +265,16 @@ public final class NrcConfig {
         BURNT_WIND = bool("useBurntWind", true, "Fallout drifts along Burnt's wind (angle and speed, also fed by Weather2, Living Wind and the other wind mods Burnt bridges) instead of PotR's wind. Off, or when Burnt's wind is switched off: PotR's wind is used.");
         BURNT_WIND_REFERENCE = decimal("windReferenceSpeed", 10.0D, 0.1D, 1000.0D, "Burnt wind speed at which the drift equals compat.potr.windShift. Faster wind drifts more, slower wind less.");
         BURNT_WIND_MAX = decimal("windMaxFactor", 3.0D, 1.0D, 20.0D, "Largest factor the Burnt wind speed may put on the drift.");
+
+        section("compat.sq_nuclear");
+        SQ_ENABLED = bool("enabled", true, "SQ-Nuclear support. Off: no mixin is applied after a restart and nothing is registered.");
+        SQ_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: SQ-Nuclear's radiation sickness is skipped for players, Nuclear Radiation does the damage (SQ-Nuclear's dose, devices, decontamination and gear keep working). MIRROR: both keep their own damage, so both hurt.");
+        SQ_INTERVAL = integer("intervalTicks", 20, 1, 200, "Ticks between two passes over the players. SQ-Nuclear itself updates once per second.");
+        SQ_BQ_PER_SVH = decimal("bqPerSvPerHour", 2.78E12D, 1.0D, 1.0E30D, "Calibration: Becquerel of the source that follows a player, per Sv/h that SQ-Nuclear says the player receives. Check /nrc radstatus and adjust.");
+        SQ_MIN_SVH = decimal("minSvPerHour", 1.0E-6D, 0.0D, 1000.0D, "Below this rate (Sv/h in SQ-Nuclear) a player gets no source. SQ-Nuclear's own background is 2.7E-7.");
+        SQ_HAZMAT = bool("hazmatProtection", true, "Give SQ-Nuclear hazmat suits and the respirator protection against Nuclear Radiation, using SQ-Nuclear's own suit values. Off: SQ-Nuclear's suit is applied to the player's source instead, so it never protects against other Nuclear Radiation sources.");
+        SQ_RESPIRATOR_FILTER = bool("respiratorFilterCheck", true, "Nuclear Radiation counts the SQ-Nuclear respirator as protection only while it still has filter time left. Needs hazmatProtection.");
+        SQ_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for the source that follows a player.");
 
         section("compat.nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");

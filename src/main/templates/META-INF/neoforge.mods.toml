@@ -26,6 +26,9 @@ config="${mod_id}.crowns.mixins.json"
 config="${mod_id}.potr.mixins.json"
 
 [[mixins]]
+config="${mod_id}.sqnuclear.mixins.json"
+
+[[mixins]]
 config="${mod_id}.burnt.mixins.json"
 
 [[mixins]]
@@ -122,6 +125,13 @@ side="BOTH"
 modId="burnt"
 type="optional"
 versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="nuclearsq"
+type="optional"
+versionRange="[0.99,)"
 ordering="AFTER"
 side="BOTH"
 

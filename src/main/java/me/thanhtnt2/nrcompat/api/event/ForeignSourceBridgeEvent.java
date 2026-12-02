@@ -30,7 +30,7 @@ public class ForeignSourceBridgeEvent extends Event implements ICancellableEvent
         return entity;
     }
 
-    /** Foreign radiation level before conversion, in the units of the source mod. */
+    /** Foreign radiation level before conversion, in the units of the source mod. Cancelling the event removes the player's mirror source. */
     public double getAmount() {
         return amount;
     }

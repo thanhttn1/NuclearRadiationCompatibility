@@ -23,6 +23,7 @@ public final class NrArmor {
         }
         try {
             noProtection = protection.getField("NONE").get(null);
+            ArmorGuards.setNone(noProtection);
         } catch (ReflectiveOperationException e) {
             throw new ApiMismatchException("ArmorProtectionRegistry.Protection.NONE not found");
         }

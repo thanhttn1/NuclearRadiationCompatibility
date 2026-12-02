@@ -33,6 +33,7 @@ public final class CompatCatalog {
             entry("pollutant_pump", "Pollutant Pump", List.of("pollutantpumpreforgedunofficial", "adpother"), List.of("pollutant_pump_bridge"), false),
             entry("adchimneys", "Advanced Chimneys", List.of("adchimneys", "adpother"), List.of("adchimneys_bridge"), false),
             entry("burnt", "Burnt", List.of("burnt", "adpother"), List.of("burnt_bridge"), true),
+            entry("sq_nuclear", "SQ-Nuclear", List.of("nuclearsq"), List.of("sqnuclear_bridge"), true),
             entry("nr_optimizations", "Nuclear Radiation optimisations", List.of(), List.of("nr_optimizations"), true));
 
     private CompatCatalog() {}

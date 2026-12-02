@@ -88,7 +88,7 @@ public final class AlexsCavesBridge extends GuardedModule {
         registerProtection = Reflect.staticMethod(registry, "register", Item.class, protection);
         rebuildProtection = Reflect.staticMethod(registry, "rebuild");
         nr = new NrAccess(Settings.acIsotope);
-        mirrors = new PlayerMirrors(LEDGER, nr);
+        mirrors = new PlayerMirrors(LEDGER, MODID, nr);
     }
 
     private static Field chanceField(Class<?> owner) {
@@ -162,7 +162,7 @@ public final class AlexsCavesBridge extends GuardedModule {
             if (player.isSpectator()) continue;
             int level = effectLevel(player);
             if (level <= 0) continue;
-            mirrors.apply(player.serverLevel(), player, level * Settings.acBqPerLevel);
+            mirrors.apply(player.serverLevel(), player, level, Settings.acBqPerLevel);
             Log.verbose("[{}] {} carries irradiated level {}", ID, player.getGameProfile().getName(), level);
         }
         mirrors.endPass(server);

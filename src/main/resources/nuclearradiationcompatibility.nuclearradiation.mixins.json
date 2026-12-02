@@ -4,7 +4,7 @@
   "package": "me.thanhtnt2.nrcompat.compat.nuclearradiation.mixin",
   "plugin": "me.thanhtnt2.nrcompat.core.guard.NrcMixinPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["NrNearbyRadiusCapMixin","NrMutationThrottleMixin","NrEntityIgnoreMixin"],
+  "mixins": ["NrNearbyRadiusCapMixin","NrMutationThrottleMixin","NrEntityIgnoreMixin","ArmorGuardMixin"],
   "injectors": {
     "defaultRequire": 0
   }

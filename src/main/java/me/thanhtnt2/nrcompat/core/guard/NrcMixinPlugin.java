@@ -24,6 +24,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String INVENTORY_TICK = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;" + ENTITY + "IZ)V";
     private static final String ADPOTHER = "com.endertech.minecraft.mods.adpother.AdPother";
     private static final String NR_PROTECTION = "igentuman.nr.api.shielding.ArmorProtectionRegistry";
+    private static final String SQ_SICKNESS = "com.sqc.nuclearsq.radiation.RadiationSickness";
     private static final String BURNT_BRIDGE = "net.pixelbank.burnt.compat.AdPotherBridge";
     private static final String FIRE_HOOK_ARGS = "(Lnet/minecraft/world/level/LevelAccessor;" + POS + "Lnet/minecraft/world/level/block/state/BlockState;)V";
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
@@ -72,8 +73,10 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                             + "Lnet/minecraft/world/level/block/entity/CampfireBlockEntity;)V")), NEVER)),
             Map.entry("FalloutFireMixin", new Rule(EarlyConfig.POTR, "net.minecraft.world.level.block.FireBlock", List.of(
                     new Method("tick", "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V")), NEVER)),
-            Map.entry("PotrRespiratorMixin", new Rule(EarlyConfig.POTR, NR_PROTECTION, List.of(
+            Map.entry("ArmorGuardMixin", new Rule(EarlyConfig.ARMOR_GUARD, NR_PROTECTION, List.of(
                     new Method("get", "(Lnet/minecraft/world/item/ItemStack;)L" + NR_PROTECTION.replace('.', '/') + "$Protection;")), NEVER)),
+            Map.entry("SqSicknessMixin", new Rule(EarlyConfig.SQ_NUCLEAR, SQ_SICKNESS, List.of(
+                    new Method("tick", "(" + SERVER_LEVEL + LIVING + "DJ)V")), NEVER)),
             Map.entry("BurntFireHooksMixin", new Rule(EarlyConfig.BURNT, BURNT_BRIDGE, List.of(
                     new Method("onSmolderingTick", FIRE_HOOK_ARGS),
                     new Method("onBlockIgnited", FIRE_HOOK_ARGS)), NEVER)),
@@ -95,7 +98,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         if (rule == null) return reject(simpleName, "no rule registered, refusing to apply an unknown mixin");
         try {
             if (needsAdPother(simpleName) && TargetShape.bytesOf(ADPOTHER) == null) return reject(simpleName, "Pollution of the Realms is not installed");
-            if (!EarlyConfig.enabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
+            if (!anyEnabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
             String shapeProblem = TargetShape.firstProblem(rule.target(), rule.methods());
             if (!shapeProblem.isEmpty()) return reject(simpleName, shapeProblem);
             if (rule.nativeCompat().getAsBoolean()) return reject(simpleName, "the original mod already ships this compat");
@@ -105,8 +108,16 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         return true;
     }
 
+    // a rule can name several switches separated by |, one of them being on is enough
+    private static boolean anyEnabled(String switchKeys) {
+        for (String key : switchKeys.split("\\|")) {
+            if (EarlyConfig.enabled(key)) return true;
+        }
+        return false;
+    }
+
     private static boolean needsAdPother(String mixin) {
-        return mixin.startsWith("Fallout") || mixin.startsWith("PotrRespirator") || mixin.startsWith("BurntFire");
+        return mixin.startsWith("Fallout") || mixin.startsWith("BurntFire");
     }
 
     private static boolean reject(String mixin, String reason) {

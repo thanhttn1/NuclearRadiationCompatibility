@@ -7,6 +7,7 @@ import java.util.Set;
 
 import me.thanhtnt2.nrcompat.compat.ntmspace.NtmSpaceAmbient;
 import me.thanhtnt2.nrcompat.core.config.Settings;
+import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
 import me.thanhtnt2.nrcompat.core.nr.ContentCatalog;
@@ -72,6 +73,13 @@ public final class HbmContentModule extends GuardedModule {
     @Override
     protected void probe() {
         new HbmAccess();
+        // registering here turns a changed Nuclear Radiation isotope API into API_MISMATCH instead of a late runtime error
+        if (!Settings.contentIsotopes) return;
+        try {
+            ContentCatalog.registerIsotopes(ISOTOPES);
+        } catch (ReflectiveOperationException e) {
+            throw new ApiMismatchException("Nuclear Radiation isotope API: " + e);
+        }
     }
 
     @Override

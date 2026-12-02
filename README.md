@@ -24,6 +24,7 @@ Every feature, formula and config option is explained in [docs/features.md](docs
 | Pollution of the Realms | Radioactive smoke from furnaces and campfires drifts with the wind, falls with rain, is lifted by fire. Respirators protect only while their filter works |
 | Pollutant Pump | The pump removes airborne activity together with the pollutant |
 | Advanced Chimneys | Dust is released at the top of the chimney |
+| SQ-Nuclear | Its radiation at the player becomes a Nuclear Radiation source, its hazmat suit and respirator protect against Nuclear Radiation, and Nuclear Radiation can deal the damage |
 | Burnt | Fallout follows Burnt's wind, and smouldering and igniting blocks lift it back into the air |
 | Nuclear Radiation | Radius cap for the entity scan, throttled mutation checks, entity filter |
 
@@ -40,7 +41,7 @@ Settings are in the mod list screen (YACL adds a search bar and shows which mods
 
 ## For addon developers
 
-Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to keep an entity out of the HBM bridge, `NrcApi` to read module states.
+Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to change or veto the foreign value of any player bridge, `NrcApi` to read module states.
 
 ## Commands
 

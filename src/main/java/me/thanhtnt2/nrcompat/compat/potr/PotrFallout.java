@@ -8,9 +8,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 import me.thanhtnt2.nrcompat.compat.adchimneys.ChimneyBridge;
 import me.thanhtnt2.nrcompat.compat.burnt.BurntBridge;
@@ -19,6 +19,7 @@ import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
+import me.thanhtnt2.nrcompat.core.nr.ArmorGuards;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
 import me.thanhtnt2.nrcompat.core.nr.NrAccess;
 import me.thanhtnt2.nrcompat.core.nr.NrArmor;
@@ -73,7 +74,6 @@ public final class PotrFallout extends GuardedModule {
     private final Map<Key, Cell> cells = new HashMap<>();
     private final Map<Item, Double> itemActivity = new HashMap<>();
     private final Map<Item, Object> respiratorUnits = new ConcurrentHashMap<>();
-    private volatile Set<Item> respiratorItems = Set.of();
     private long now;
     private NrAccess nr;
     private NrArmor armor;
@@ -111,7 +111,7 @@ public final class PotrFallout extends GuardedModule {
     @Override
     protected String activeNote() {
         boolean wanted = Settings.potrRespirators && Settings.potrRespiratorFilter;
-        return wanted && !MixinLedger.isApplied("PotrRespiratorMixin") ? "respirator filter check inactive: " + MixinLedger.skipReason("PotrRespiratorMixin") : "";
+        return wanted && !MixinLedger.isApplied("ArmorGuardMixin") ? "respirator filter check inactive: " + MixinLedger.skipReason("ArmorGuardMixin") : "";
     }
 
     @Override
@@ -483,29 +483,29 @@ public final class PotrFallout extends GuardedModule {
     @Override
     public void onDataLoaded(MinecraftServer server) {
         itemActivity.clear();
-        respiratorItems = Set.of();
+        ArmorGuards.clear(ID);
         if (!isActive() || !Settings.potrRespirators) return;
         guarded(this::registerRespirators);
     }
 
     private void registerRespirators() throws ReflectiveOperationException {
         double particles = Settings.potrRespiratorParticles;
-        Set<Item> items = new java.util.HashSet<>();
+        Map<Item, Predicate<ItemStack>> guarded = new HashMap<>();
         for (String name : RESPIRATORS) {
             Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(MODID, name)).orElse(null);
             if (item == null) continue;
             armor.register(item, 0.0D, particles, particles, 0.0D, true);
-            items.add(item);
+            if (Settings.potrRespiratorFilter) guarded.put(item, stack -> !respiratorSpent(stack));
         }
         armor.rebuild();
         respiratorUnits.clear();
-        respiratorItems = Set.copyOf(items);
+        ArmorGuards.set(ID, guarded);
         Log.debug("[{}] respirator protection registered, {} against particles", ID, particles);
     }
 
-    /** True when the stack is one of our respirators whose filter is used up, so NR must treat it as no protection. */
-    public boolean respiratorBlocked(ItemStack stack) {
-        if (!Settings.potrRespiratorFilter || !respiratorItems.contains(stack.getItem()) || !isActive()) return false;
+    // true when PotR counts the respirator as not working, so NR must treat it as no protection
+    private boolean respiratorSpent(ItemStack stack) {
+        if (!Settings.potrRespiratorFilter || !isActive()) return false;
         try {
             Object unit = respiratorUnit(stack);
             if (unit == null) return false;
@@ -526,11 +526,6 @@ public final class PotrFallout extends GuardedModule {
         if (unit.isEmpty()) return null;
         respiratorUnits.put(stack.getItem(), unit.get());
         return unit.get();
-    }
-
-    /** NR's "no protection" value, or null when the module is not running. */
-    public Object noProtection() {
-        return armor == null ? null : armor.none();
     }
 
     @Override

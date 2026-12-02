@@ -14,9 +14,11 @@ Everything Nuclear Radiation Compatibility does, how the numbers are calculated 
 8. [Pollution of the Realms](#pollution-of-the-realms)
 9. [Pollutant Pump and Advanced Chimneys](#pollutant-pump-and-advanced-chimneys)
 10. [Burnt](#burnt)
-11. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
-12. [Safety checks and commands](#safety-checks-and-commands)
-13. [Config reference](#config-reference)
+11. [SQ-Nuclear](#sq-nuclear)
+12. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
+13. [Addon events](#addon-events)
+14. [Safety checks and commands](#safety-checks-and-commands)
+15. [Config reference](#config-reference)
 
 ## Radiation modes
 
@@ -49,12 +51,12 @@ For isotopes added to Nuclear Radiation the amount of atoms behind a source foll
 
 - **MIRROR mode.** The HBM radiation at each player is mirrored into Nuclear Radiation as a source that follows the player (it moves after 3 blocks, strength changes under 10% are not sent). Strong Nuclear Radiation sources near a player raise HBM's chunk radiation a little (`nrToHbm`, capped by `nrToHbmCap`, searched within `nrRange` blocks) so HBM geigers agree. HBM's dose is switched off where the bridge covers the player. `authority` decides who owns which radiation: `NR_CHUNKS`, `BOTH` or `NR_ALL`.
 - **NR_ONLY mode.** HBM keeps reading and writing radiation, but the values are stored per 16x16x16 section by this mod and sent to Nuclear Radiation as sources. HBM's own simulation is skipped. A section decays as `level(t) = level(0) x 0.5^(t / halfLifeSeconds)`. Radiation diffuses into open neighbour sections: `flow = spreadRate / 6 x (own level - neighbour level)` per pass, only into loaded sections that are not solid at their centre. Sections below `minRad` are dropped. `maxSourcesPerLevel` limits the Nuclear Radiation sources and `maxSectionsPerLevel` limits how many sections the spreading may create. Grass and leaves still die through HBM's block decay (`blockDecay`).
-- **Content.** Elements Nuclear Radiation lacks are registered: Tc-99, Xe-135, Au-198, Pb-209, At-209, Ra-226, Ac-227, Schrabidium (Sa-326, Sa-327), Ghiorsium (Gh-336) and Balefire, with real half lives where the element is real. HBM items get an automatic binding in `NR_ONLY` mode, items in the tag `binding_excluded` do not.
+- **Content.** Elements Nuclear Radiation lacks are registered when the compat starts and again after every data reload (a changed isotope API of Nuclear Radiation shows as `API_MISMATCH`, not as errors later): Tc-99, Xe-135, Au-198, Pb-209, At-209, Ra-226, Ac-227, Schrabidium (Sa-326, Sa-327), Ghiorsium (Gh-336) and Balefire, with real half lives where the element is real. HBM items get an automatic binding in `NR_ONLY` mode, items in the tag `binding_excluded` do not.
 - **NTM Space.** Space dimensions get an ambient radiation scale (`ambientScale`) and the extra isotopes Cm-242, Cm-244, Es-253 and Es-255.
 
 ## Mekanism
 
-Nuclear Radiation's radiation reaches Mekanism's Geiger counter, Dosimeter and HUD. In `NR_ONLY` mode Mekanism's own radiation damage is skipped so a player is not hurt twice. `svScale` is the calibration from Nuclear Radiation's Sv/h to the level Mekanism's devices show. In that mode Mekanism's own radiation entries no longer decay. This is a known limitation.
+Nuclear Radiation's radiation reaches Mekanism's Geiger counter, Dosimeter and HUD. In `NR_ONLY` mode Mekanism's own radiation damage is skipped so a player is not hurt twice. `svScale` is the calibration from Nuclear Radiation's Sv/h to the level Mekanism's devices show. Mekanism decays an entity's stored radiation in a separate call from the one that deals damage, so what is already stored still fades.
 
 ## Create Nuclear
 
@@ -95,12 +97,35 @@ All the amounts below are Becquerel of the item's activity. A cell is one chunk 
 - **Ignition.** A block Burnt sets on fire lifts a one-time `igniteShare` (`igniteBurst`).
 - Needs Burnt and Pollution of the Realms. The smoulder and ignition hooks are a mixin on Burnt's own PotR bridge.
 
+## SQ-Nuclear
+
+SQ-Nuclear has a radiation system of its own (reactors, fuel rods, turbines, fallout, bombs, contaminated bodies, hazmat, respirator, dosimeter). Its machines, decontamination and devices are built on that system, so it keeps running. This compat makes Nuclear Radiation the one that sees the player and, in `NR_ONLY`, the one that deals the damage.
+
+- **Source at the player.** Every `intervalTicks` the rate SQ-Nuclear says the player receives is turned into a Nuclear Radiation source that follows the player:
+
+```
+rate (Sv/h) = (SQ rate at the chest x (1 - suit shielding) + carried contamination) x medicine factor
+source Bq   = rate x bqPerSvPerHour
+```
+
+  The SQ rate already includes distance and the shielding of blocks (lead, concrete, water ...). With `hazmatProtection` on, the suit term is 0 because Nuclear Radiation applies the suit instead. Players under `minSvPerHour` get no source.
+- **Suit and respirator.** With `hazmatProtection` on, every SQ-Nuclear hazmat piece is registered in Nuclear Radiation with SQ-Nuclear's own value, `piece weight x SHIELD[tier - 1]`, on all four radiation types. The respirator counts as half a helmet. Nuclear Radiation sources that have nothing to do with SQ-Nuclear are now stopped by the suit as well.
+- **Filter.** With `respiratorFilterCheck` on, the respirator protects only while SQ-Nuclear says it has filter time left. Nuclear Radiation cannot see that, so the same armour lookup mixin as for PotR hides it.
+- **NR_ONLY.** SQ-Nuclear's radiation sickness (vomiting, weakness, damage) is skipped for players, Nuclear Radiation deals the damage. SQ-Nuclear's dose number, dosimeter, geiger counter, decontamination and gear wear keep working. Mobs keep SQ-Nuclear's own sickness because no source is created for them.
+- **MIRROR.** Both mods keep their own damage on the player, so both hurt. Use it only to compare.
+- **Calibration.** `new bqPerSvPerHour = current x wanted Sv/h / measured Sv/h`. `/nrc radstatus` prints the SQ-Nuclear rate, the measured Nuclear Radiation value and the formula with your numbers. The default is the same scale as HBM's (1 RAD/s = 36 Sv/h).
+
 ## Nuclear Radiation optimisations
 
 - **Radius cap** (`nearbyRadiusCap`, default 16): the entity scan radius is capped (Nuclear Radiation default 64 blocks). The active cap is logged at start.
 - **Mutation throttle** (`mutationCheckEveryNthCall`): the mutation recipe check walks every recipe per entity, so it can run every Nth sample. Default 1 means off. The sample counter follows Nuclear Radiation's entity interval and entity ids spread the load.
 - **Entity filter** (`skippedEntityNamespaces` and the tag `nr_skipped_entities`): these mobs are not simulated. The result is cached per entity type.
 - Each part works on its own. If one of the mixins cannot be applied, the rest keeps running and `/nrc status` says which one is missing.
+
+## Addon events
+
+- `RegisterCompatModulesEvent`: posted to the mod bus of every loaded mod, an addon listens on its own mod bus and registers a `CompatModule`.
+- `ForeignSourceBridgeEvent`: posted on the game bus before a bridge turns a foreign value into a player source. It is posted for HBM, Create Nuclear, Alex's Caves and SQ-Nuclear. `getSourceModId()` names the mod, `getAmount()` is the value in that mod's unit, `setAmount()` changes it. Cancelling the event, or setting the amount to 0, removes the player's source for that pass.
 
 ## Safety checks and commands
 
@@ -285,6 +310,19 @@ File: `config/nuclearradiationcompatibility-common.toml`. The config screen show
 | `useBurntWind` | `true` | true / false | Fallout drifts along Burnt's wind (angle and speed, also fed by Weather2, Living Wind and the other wind mods Burnt bridges) instead of PotR's wind. Off, or when Burnt's wind is switched off: PotR's wind is used. |
 | `windReferenceSpeed` | `10` | 0.1 to 1000 | Burnt wind speed at which the drift equals compat.potr.windShift. Faster wind drifts more, slower wind less. |
 | `windMaxFactor` | `3` | 1 to 20 | Largest factor the Burnt wind speed may put on the drift. |
+
+### `compat.sq_nuclear`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | SQ-Nuclear support. Off: no mixin is applied after a restart and nothing is registered. |
+| `radiationMode` | `INHERIT` | one of the listed modes (INHERIT / NR_ONLY / MIRROR) | INHERIT uses radiation.defaultMode. NR_ONLY: SQ-Nuclear's radiation sickness is skipped for players, Nuclear Radiation does the damage (SQ-Nuclear's dose, devices, decontamination and gear keep working). MIRROR: both keep their own damage, so both hurt. |
+| `intervalTicks` | `20` | 1 to 200 | Ticks between two passes over the players. SQ-Nuclear itself updates once per second. |
+| `bqPerSvPerHour` | `2.78e+12` | 1 to 1e+30 | Calibration: Becquerel of the source that follows a player, per Sv/h that SQ-Nuclear says the player receives. Check /nrc radstatus and adjust. |
+| `minSvPerHour` | `1e-06` | 0 to 1000 | Below this rate (Sv/h in SQ-Nuclear) a player gets no source. SQ-Nuclear's own background is 2.7E-7. |
+| `hazmatProtection` | `true` | true / false | Give SQ-Nuclear hazmat suits and the respirator protection against Nuclear Radiation, using SQ-Nuclear's own suit values. Off: SQ-Nuclear's suit is applied to the player's source instead, so it never protects against other Nuclear Radiation sources. |
+| `respiratorFilterCheck` | `true` | true / false | Nuclear Radiation counts the SQ-Nuclear respirator as protection only while it still has filter time left. Needs hazmatProtection. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for the source that follows a player. |
 
 ### `compat.nr_optimizations`
 
