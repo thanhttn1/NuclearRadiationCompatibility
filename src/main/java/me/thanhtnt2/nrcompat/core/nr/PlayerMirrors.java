@@ -50,7 +50,12 @@ public final class PlayerMirrors {
     // addons can change or veto the value, a vetoed player is simply not marked as seen and loses the source at the end of the pass
     public void apply(ServerLevel level, ServerPlayer player, double sourceValue, double bqPerUnit) throws ReflectiveOperationException {
         ForeignSourceBridgeEvent event = NeoForge.EVENT_BUS.post(new ForeignSourceBridgeEvent(sourceModId, level, player, sourceValue));
-        if (event.isCanceled() || event.getAmount() <= 0.0D) return;
+        if (event.isCanceled()) return;
+        if (event.hasAbsoluteBq()) {
+            place(level, player, event.getAbsoluteBq());
+            return;
+        }
+        if (event.getAmount() <= 0.0D) return;
         place(level, player, event.getAmount() * bqPerUnit);
     }
 

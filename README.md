@@ -2,7 +2,7 @@
 
 Compatibility and optimisation addon for [Nuclear Radiation](https://github.com/igentuman/Nuclear-Radiation) by igentuman.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves, Pollution of the Realms, Pollutant Pump, Advanced Chimneys, Burnt and YACL are optional.
+Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves, Nuke Bay, SQ-Nuclear, Pollution of the Realms, Pollutant Pump, Advanced Chimneys, Burnt, Burnt Additions, KubeJS and YACL are optional.
 
 **Nuclear Radiation is required.** Without it this mod does nothing, and the game warns about the missing dependency when it starts.
 
@@ -21,11 +21,14 @@ Every feature, formula and config option is explained in [docs/features.md](docs
 | Create Nuclear | Its radioactive items and irradiated biomes reach Nuclear Radiation |
 | Create: CROWNS | Running fuel assemblies become Nuclear Radiation sources |
 | Alex's Caves | The Irradiated effect and radioactive items use Nuclear Radiation, the hazmat suit protects |
+| Nuclear Bomb Bay | A detonation leaves radioactive hot spots and fallout that drifts with the wind. |
 | Pollution of the Realms | Radioactive smoke from furnaces and campfires drifts with the wind, falls with rain, is lifted by fire. Respirators protect only while their filter works |
 | Pollutant Pump | The pump removes airborne activity together with the pollutant |
 | Advanced Chimneys | Dust is released at the top of the chimney |
 | SQ-Nuclear | Its radiation at the player becomes a Nuclear Radiation source, its hazmat suit and respirator protect against Nuclear Radiation, and Nuclear Radiation can deal the damage |
 | Burnt | Fallout follows Burnt's wind, and smouldering and igniting blocks lift it back into the air |
+| Burnt Additions | Gas masks protect against airborne radiation, its fires and eruptions lift fallout |
+| KubeJS | Scripts can change the radiation maths, shape detonations, add sources, armor and radioactive items, see [docs/kubejs.md](docs/kubejs.md) |
 | Nuclear Radiation | Radius cap for the entity scan, throttled mutation checks, entity filter |
 
 ## Safety checks
@@ -38,18 +41,19 @@ Settings are in the mod list screen (YACL adds a search bar and shows which mods
 
 - Entity tag `nuclearradiationcompatibility:nr_skipped_entities`: mobs Nuclear Radiation does not simulate.
 - Item tag `nuclearradiationcompatibility:binding_excluded`: HBM items that get no automatic binding.
+- Entity tag `nuclearradiationcompatibility:nuclear_explosions`: explosion entities that leave nuclear fallout. Alex's Caves' is in it, another mod's bomb is added here.
 
 ## For addon developers
 
-Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to change or veto the foreign value of any player bridge, `NrcApi` to read module states.
+Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to change, replace or veto the foreign value of any player bridge, `NuclearDetonationEvent` and `NuclearDetonations` to report or shape nuclear detonations, `NrcApi` to read module states. Modpack makers can do the same from KubeJS, see [docs/kubejs.md](docs/kubejs.md).
 
 ## Commands
 
-`/nrc` or `/nrc status`, `/nrc reenable <module>`, `/nrc radstatus` (permission level 2).
+`/nrc` or `/nrc status`, `/nrc reenable <module>`, `/nrc radstatus`, `/nrc detonate <blastRadius>` (permission level 2).
 
 ## Building
 
-Open the folder in IntelliJ IDEA, let Gradle sync, run the `build` task. The jar is in `build/libs`. The YACL jar in `libs/` is compile-only and is not bundled.
+Open the folder in IntelliJ IDEA, let Gradle sync, run the `build` task. The jar is in `build/libs`. The YACL jar in `libs/` is compile-only and is not bundled. For the KubeJS bridge also put `kubejs-neoforge-2101.7.2-build.381.jar` and `rhino-2101.2.8-build.91.jar` in `libs/`, without them the bridge is left out and the rest still builds.
 
 ## License
 

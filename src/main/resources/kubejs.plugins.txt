@@ -1,0 +1,1 @@
+me.thanhtnt2.nrcompat.compat.kubejs.plugin.NrcKubeJsPlugin

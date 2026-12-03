@@ -32,6 +32,9 @@ config="${mod_id}.sqnuclear.mixins.json"
 config="${mod_id}.burnt.mixins.json"
 
 [[mixins]]
+config="${mod_id}.burntadditions.mixins.json"
+
+[[mixins]]
 config="${mod_id}.alexscaves.mixins.json"
 
 [[mixins]]
@@ -125,6 +128,27 @@ side="BOTH"
 modId="burnt"
 type="optional"
 versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="burnt_additions"
+type="optional"
+versionRange="[0.1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="nuke_bay"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="kubejs"
+type="optional"
+versionRange="[2101.7,)"
 ordering="AFTER"
 side="BOTH"
 

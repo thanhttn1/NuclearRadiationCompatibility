@@ -115,10 +115,22 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// The two jars of the KubeJS bridge, see docs/kubejs.md
+def kubeJsLibs = ['libs/kubejs-neoforge-2101.7.2-build.381.jar', 'libs/rhino-2101.2.8-build.91.jar']
+if (!kubeJsLibs.every { file(it).exists() }) {
+    sourceSets.main.java.exclude 'me/thanhtnt2/nrcompat/compat/kubejs/plugin/**'
+    tasks.named('processResources') { exclude 'kubejs.plugins.txt' }
+    logger.warn('KubeJS jars not found in libs/, the KubeJS plugin is not compiled. See docs/kubejs.md')
+}
+
 dependencies {
     // YACL is optional at runtime: the config screen falls back to NeoForge's own screen without it.
     compileOnly files('libs/yet_another_config_lib_v3-3.8.21.21.1-neoforge.jar')
     // localRuntime files('libs/yet_another_config_lib_v3-3.8.21.21.1-neoforge.jar') // uncomment to test the YACL screen in runClient
+    // KubeJS bridge: compiled only when both jars are in ./libs, otherwise the plugin source is left out and the mod still builds
+    if (kubeJsLibs.every { file(it).exists() }) {
+        compileOnly files(kubeJsLibs)
+    }
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

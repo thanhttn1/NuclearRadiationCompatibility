@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "me.thanhtnt2.nrcompat.compat.burntadditions.mixin",
+  "plugin": "me.thanhtnt2.nrcompat.core.guard.NrcMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BurntAdditionsFireMixin", "BurntAdditionsEruptionMixin"],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

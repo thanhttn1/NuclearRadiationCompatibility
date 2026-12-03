@@ -122,6 +122,28 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue BURNT_WIND_REFERENCE;
     public static final ModConfigSpec.DoubleValue BURNT_WIND_MAX;
 
+    public static final ModConfigSpec.BooleanValue BA_ENABLED;
+    public static final ModConfigSpec.BooleanValue BA_MASK;
+    public static final ModConfigSpec.DoubleValue BA_MASK_PROTECTION;
+    public static final ModConfigSpec.BooleanValue BA_FIRE;
+    public static final ModConfigSpec.DoubleValue BA_FIRE_SHARE;
+    public static final ModConfigSpec.BooleanValue BA_ERUPTION;
+    public static final ModConfigSpec.DoubleValue BA_ERUPTION_SHARE;
+
+    public static final ModConfigSpec.BooleanValue DET_ENABLED;
+    public static final ModConfigSpec.DoubleValue DET_DEFAULT_RADIUS;
+    public static final ModConfigSpec.DoubleValue DET_BQ_PER_SQ_BLOCK;
+    public static final ModConfigSpec.DoubleValue DET_CORE_SHARE;
+    public static final ModConfigSpec.DoubleValue DET_AIR_SHARE;
+    public static final ModConfigSpec.DoubleValue DET_RING_MULT;
+    public static final ModConfigSpec.IntValue DET_LIFETIME_MINUTES;
+    public static final ModConfigSpec.IntValue DET_MAX_SPOTS;
+    public static final ModConfigSpec.ConfigValue<String> DET_ISOTOPE;
+
+    public static final ModConfigSpec.BooleanValue KJS_ENABLED;
+    public static final ModConfigSpec.IntValue KJS_MAX_SOURCES;
+    public static final ModConfigSpec.ConfigValue<String> KJS_ISOTOPE;
+
     public static final ModConfigSpec.BooleanValue SQ_ENABLED;
     public static final ModConfigSpec.ConfigValue<String> SQ_MODE;
     public static final ModConfigSpec.IntValue SQ_INTERVAL;
@@ -275,6 +297,31 @@ public final class NrcConfig {
         SQ_HAZMAT = bool("hazmatProtection", true, "Give SQ-Nuclear hazmat suits and the respirator protection against Nuclear Radiation, using SQ-Nuclear's own suit values. Off: SQ-Nuclear's suit is applied to the player's source instead, so it never protects against other Nuclear Radiation sources.");
         SQ_RESPIRATOR_FILTER = bool("respiratorFilterCheck", true, "Nuclear Radiation counts the SQ-Nuclear respirator as protection only while it still has filter time left. Needs hazmatProtection.");
         SQ_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for the source that follows a player.");
+
+        section("compat.burnt_additions");
+        BA_ENABLED = bool("enabled", true, "Burnt Additions support. Off: the Burnt Additions mixins are not applied after a restart and nothing is registered.");
+        BA_MASK = bool("breathingEquipment", true, "Helmets in the tag burnt_additions:breathing_equipment (the Gas Mask and anything an addon adds) also protect against airborne radiation. Items Nuclear Radiation already has a protection for are left alone.");
+        BA_MASK_PROTECTION = decimal("breathingProtection", 0.5D, 0.0D, 1.0D, "Alpha and beta protection of such a helmet, 0 = none, 1 = full. Gamma and neutrons are not stopped by a mask.");
+        BA_FIRE = bool("fireResuspension", true, "Burnt Additions' soul fire, flaming tar and devil flames lift ground fallout like vanilla fire does. Needs the PotR compat.");
+        BA_FIRE_SHARE = decimal("fireShare", 0.02D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per tick of such a fire.");
+        BA_ERUPTION = bool("eruptionResuspension", true, "A Burnt Additions eruption block lifts a large part of the ground fallout of its chunk. Needs the PotR compat.");
+        BA_ERUPTION_SHARE = decimal("eruptionShare", 0.25D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per eruption tick.");
+
+        section("compat.detonations");
+        DET_ENABLED = bool("enabled", true, "Nuclear detonations of any mod (Alex's Caves bombs and the Nuke Bay among them) leave radioactive fallout in Nuclear Radiation. Off: nothing is registered and no entity is watched.");
+        DET_DEFAULT_RADIUS = decimal("defaultBlastRadius", 15.0D, 1.0D, 1000.0D, "Blast radius in blocks used for a detonation whose source did not report one.");
+        DET_BQ_PER_SQ_BLOCK = decimal("bqPerSquareBlock", 4.0E10D, 1.0D, 1.0E30D, "Calibration: total Becquerel of fallout per square block of blast radius. Radius 15 gives 9E12 Bq with the default.");
+        DET_CORE_SHARE = decimal("groundZeroShare", 0.4D, 0.0D, 1.0D, "Share of the fallout that stays at ground zero as a hot spot.");
+        DET_AIR_SHARE = decimal("airShare", 0.3D, 0.0D, 1.0D, "Share of the fallout lifted into the air so it drifts with the wind. Needs the PotR compat, otherwise this share is spread over the ring.");
+        DET_RING_MULT = decimal("falloutRadiusMultiplier", 2.5D, 1.0D, 20.0D, "Outer radius of the ring of hot spots, as a multiple of the blast radius.");
+        DET_LIFETIME_MINUTES = integer("hotSpotMinutes", 120, 1, 100000, "Minutes of game time (1200 ticks each) until a hot spot has faded to 1% of its start strength and is removed.");
+        DET_MAX_SPOTS = integer("maxHotSpots", 96, 8, 4096, "Most hot spots alive at the same time. A new detonation removes the oldest ones when the limit is reached.");
+        DET_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope of the hot spots.");
+
+        section("compat.kubejs");
+        KJS_ENABLED = bool("enabled", true, "KubeJS bridge: the NRC object in server scripts. Off: scripts cannot reach Nuclear Radiation Compatibility and no script source or handler is kept.");
+        KJS_MAX_SOURCES = integer("maxScriptSources", 256, 1, 65536, "Most radiation sources scripts may keep alive at once.");
+        KJS_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope of a script source when the script does not name one.");
 
         section("compat.nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");

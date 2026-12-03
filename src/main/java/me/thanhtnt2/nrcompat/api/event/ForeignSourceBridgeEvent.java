@@ -10,6 +10,7 @@ public class ForeignSourceBridgeEvent extends Event implements ICancellableEvent
     private final ServerLevel level;
     private final Entity entity;
     private double amount;
+    private double absoluteBq = -1.0D;
 
     public ForeignSourceBridgeEvent(String sourceModId, ServerLevel level, Entity entity, double amount) {
         this.sourceModId = sourceModId;
@@ -37,5 +38,21 @@ public class ForeignSourceBridgeEvent extends Event implements ICancellableEvent
 
     public void setAmount(double amount) {
         this.amount = Math.max(0.0D, amount);
+    }
+
+    /**
+     * Replaces the whole conversion: the player gets a source of exactly this many Becquerel and the calibration in the config is not applied.
+     * Meant for scripts and addons that compute the radiation themselves. A value of 0 or less removes the override again.
+     */
+    public void setAbsoluteBq(double bq) {
+        this.absoluteBq = bq > 0.0D ? bq : -1.0D;
+    }
+
+    public boolean hasAbsoluteBq() {
+        return absoluteBq > 0.0D;
+    }
+
+    public double getAbsoluteBq() {
+        return absoluteBq;
     }
 }

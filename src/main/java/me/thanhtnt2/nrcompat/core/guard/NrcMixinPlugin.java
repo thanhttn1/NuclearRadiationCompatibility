@@ -27,6 +27,9 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String SQ_SICKNESS = "com.sqc.nuclearsq.radiation.RadiationSickness";
     private static final String BURNT_BRIDGE = "net.pixelbank.burnt.compat.AdPotherBridge";
     private static final String FIRE_HOOK_ARGS = "(Lnet/minecraft/world/level/LevelAccessor;" + POS + "Lnet/minecraft/world/level/block/state/BlockState;)V";
+    private static final String BA_PACKAGE = "net.pixelbank.burntadditions.block.";
+    private static final String BA_FIRES = BA_PACKAGE + "SoulFireBlock|" + BA_PACKAGE + "FlamingTarBlock|" + BA_PACKAGE + "DevilFlamesBlock|" + BA_PACKAGE + "SoulFlamesGroundBlock";
+    private static final String BLOCK_TICK = "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V";
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
 
     /** What one mixin needs: switch, target class, required methods and a test for "already done by the original mod". */
@@ -80,6 +83,8 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
             Map.entry("BurntFireHooksMixin", new Rule(EarlyConfig.BURNT, BURNT_BRIDGE, List.of(
                     new Method("onSmolderingTick", FIRE_HOOK_ARGS),
                     new Method("onBlockIgnited", FIRE_HOOK_ARGS)), NEVER)),
+            Map.entry("BurntAdditionsFireMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_FIRES, List.of(new Method("tick", BLOCK_TICK)), NEVER)),
+            Map.entry("BurntAdditionsEruptionMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_PACKAGE + "EruptionBlock", List.of(new Method("tick", BLOCK_TICK)), NEVER)),
             Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)));
 
@@ -99,13 +104,21 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
         try {
             if (needsAdPother(simpleName) && TargetShape.bytesOf(ADPOTHER) == null) return reject(simpleName, "Pollution of the Realms is not installed");
             if (!anyEnabled(rule.switchKey())) return reject(simpleName, "switched off in the config (" + rule.switchKey() + ")");
-            String shapeProblem = TargetShape.firstProblem(rule.target(), rule.methods());
+            String shapeProblem = TargetShape.firstProblem(shapeTarget(rule, targetClassName), rule.methods());
             if (!shapeProblem.isEmpty()) return reject(simpleName, shapeProblem);
             if (rule.nativeCompat().getAsBoolean()) return reject(simpleName, "the original mod already ships this compat");
         } catch (Throwable t) {
             return reject(simpleName, "guard failed: " + t);
         }
         return true;
+    }
+
+    // a rule for a mixin with several targets lists them separated by |, each one is checked on its own
+    private static String shapeTarget(Rule rule, String targetClassName) {
+        for (String target : rule.target().split("\\|")) {
+            if (target.equals(targetClassName)) return target;
+        }
+        return rule.target().split("\\|")[0];
     }
 
     // a rule can name several switches separated by |, one of them being on is enough

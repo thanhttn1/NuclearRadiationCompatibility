@@ -11,14 +11,17 @@ Everything Nuclear Radiation Compatibility does, how the numbers are calculated 
 5. [Create Nuclear](#create-nuclear)
 6. [Create: CROWNS](#create-crowns)
 7. [Alex's Caves](#alexs-caves)
-8. [Pollution of the Realms](#pollution-of-the-realms)
-9. [Pollutant Pump and Advanced Chimneys](#pollutant-pump-and-advanced-chimneys)
-10. [Burnt](#burnt)
-11. [SQ-Nuclear](#sq-nuclear)
-12. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
-13. [Addon events](#addon-events)
-14. [Safety checks and commands](#safety-checks-and-commands)
-15. [Config reference](#config-reference)
+8. [Nuclear detonations and the Nuke Bay](#nuclear-detonations-and-the-nuke-bay)
+9. [Pollution of the Realms](#pollution-of-the-realms)
+10. [Pollutant Pump and Advanced Chimneys](#pollutant-pump-and-advanced-chimneys)
+11. [Burnt](#burnt)
+12. [Burnt Additions](#burnt-additions)
+13. [SQ-Nuclear](#sq-nuclear)
+14. [KubeJS](#kubejs)
+15. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
+16. [Addon events](#addon-events)
+17. [Safety checks and commands](#safety-checks-and-commands)
+18. [Config reference](#config-reference)
 
 ## Radiation modes
 
@@ -71,6 +74,20 @@ A running fuel assembly becomes a Nuclear Radiation source of `activity x bqPerA
 - A player with the Irradiated effect gets a source that follows them: `effect level x bqPerEffectLevel` Bq.
 - `NR_ONLY` mode: the effect stays as a marker but deals no damage of its own, and radioactive items (uranium, waste, fissile core and so on) get a Nuclear Radiation binding instead of rolling the effect from the inventory.
 - The hazmat suit protects against Nuclear Radiation.
+- Bombs and the Nuke Bay: see [Nuclear detonations and the Nuke Bay](#nuclear-detonations-and-the-nuke-bay). The Nuke Bay needs the Alex's Caves NeoForge port (2.0.3 or newer) and Immersive Aircraft.
+
+## Nuclear detonations and the Nuke Bay
+
+Any nuclear explosion, from any mod, can leave radioactive fallout in Nuclear Radiation. Alex's Caves bombs and the Nuke Bay (Immersive Aircraft weapon of Lorez, it drops Alex's Caves nuclear bombs) work out of the box. Other mods join through a tag, the API or KubeJS. Needs only Nuclear Radiation, see `compat.detonations`.
+
+- **Trigger.** An entity in the tag `nuclearradiationcompatibility:nuclear_explosions` that appears in a world (not one loaded back from disk) is a detonation. The tag holds `alexscaves:nuclear_explosion`. The Nuke Bay's tiny nuke creates exactly that entity, so it needs no extra hook. An addon adds its own explosion entity to the tag in JSON.
+- **Radius.** For Alex's Caves the blast radius is `ceil(size) x 15` blocks, the same number Alex's Caves destroys with. The "intentional game design" explosion has no radiation in Alex's Caves and leaves no fallout here either. Other entities use `defaultBlastRadius`, or a radius reader an addon registers with `NuclearDetonations.registerRadiusReader`.
+- **Strength.** Total fallout = `blastRadius^2 x bqPerSquareBlock x falloutMultiplier` Bq (radius 15 gives 9e12 Bq with the defaults).
+- **Distribution.** `groundZeroShare` stays at ground zero as one hot spot. `airShare` goes into the PotR fallout so wind and rain carry it (without PotR this share goes to the ring). The rest is split over 8 hot spots at the blast radius (60%) and 8 at `falloutRadiusMultiplier x blastRadius` (40%). Hot spots in chunks that are not loaded are skipped, nothing is loaded for them.
+- **Fading.** A hot spot is a Nuclear Radiation source that falls exponentially to 1% over `hotSpotMinutes` of game time and is then removed. The state is saved with the world and survives restarts. At most `maxHotSpots` live at once, the oldest are removed first.
+- **Players** that stand in the blast also get Alex's Caves' Irradiated effect, which the Alex's Caves compat already turns into a source.
+- **Test it:** `/nrc detonate <blastRadius>` creates the fallout at your position, `/nrc radstatus` shows the nearest hot spot.
+- **API.** `NuclearDetonations.detonate(level, pos, radius, sourceId)`, `NuclearDetonationEvent` (game bus, cancellable) to change the radius or strength, scripts do the same with `NRC.onDetonation` (see [kubejs.md](kubejs.md)).
 
 ## Pollution of the Realms
 
@@ -97,6 +114,16 @@ All the amounts below are Becquerel of the item's activity. A cell is one chunk 
 - **Ignition.** A block Burnt sets on fire lifts a one-time `igniteShare` (`igniteBurst`).
 - Needs Burnt and Pollution of the Realms. The smoulder and ignition hooks are a mixin on Burnt's own PotR bridge.
 
+## Burnt Additions
+
+Burnt Additions 0.1.x (bundled in the combined Burnt jar, or on its own) needs Burnt. Options under `compat.burnt_additions`.
+
+- **Breathing equipment** (`breathingEquipment`, `breathingProtection`). Every helmet in the tag `burnt_additions:breathing_equipment` (the Gas Mask, and anything another mod adds to the tag) protects against airborne radiation: alpha and beta by `breathingProtection` (default 0.5), gamma and neutrons not at all, and it counts as a gas helmet. Items Nuclear Radiation already has protection for are not changed. The Gas Mask wears down by itself when it filters smoke, and breaks, so no extra check is needed.
+- **Fires** (`fireResuspension`, `fireShare`). Soul Fire, Flaming Tar, Devil Flames and the Soul Flames ground block lift `fireShare` of the chunk's ground fallout on each of their ticks, like vanilla fire does. Needs the PotR compat.
+- **Eruptions** (`eruptionResuspension`, `eruptionShare`). An Eruption block lifts `eruptionShare` of the chunk's ground fallout on each of its ticks, so a volcano above a contaminated area throws fallout into the air. Needs the PotR compat.
+- The toxic smoke of Burnt Additions (`ToxicSmokeManager`) is a separate system with its own damage, it is left alone.
+- The two mixins are only applied when the target blocks still have the expected `tick` method, `/nrc status` shows each one.
+
 ## SQ-Nuclear
 
 SQ-Nuclear has a radiation system of its own (reactors, fuel rods, turbines, fallout, bombs, contaminated bodies, hazmat, respirator, dosimeter). Its machines, decontamination and devices are built on that system, so it keeps running. This compat makes Nuclear Radiation the one that sees the player and, in `NR_ONLY`, the one that deals the damage.
@@ -115,6 +142,18 @@ source Bq   = rate x bqPerSvPerHour
 - **MIRROR.** Both mods keep their own damage on the player, so both hurt. Use it only to compare.
 - **Calibration.** `new bqPerSvPerHour = current x wanted Sv/h / measured Sv/h`. `/nrc radstatus` prints the SQ-Nuclear rate, the measured Nuclear Radiation value and the formula with your numbers. The default is the same scale as HBM's (1 RAD/s = 36 Sv/h).
 
+## KubeJS
+
+Modpack makers can change almost everything above from a KubeJS server script, without Java and without an addon. Complete guide with examples: [kubejs.md](kubejs.md). Options under `compat.kubejs`.
+
+- The binding `NRC` exists in `server_scripts`. Handlers and registrations are forgotten on `/reload` and registered again by the scripts that run next.
+- **Calculate the radiation in a script instead of the config.** `NRC.onForeignSource('alexscaves', e => e.setBq(...))` replaces the calibration of the config (`bqPerEffectLevel`, `bqPerSvPerHour`, `bqPerHbmRad`) for that mod, or `e.setAmount(...)` changes the mod's own number before the config calibration. Both options work side by side.
+- Detonations: `NRC.onDetonation`, `NRC.detonate`, `NRC.radiusOf`.
+- Sources: `NRC.addSource`, `NRC.setSourceBq`, `NRC.removeSource`.
+- Protection and items: `NRC.armor`, `NRC.bindItem`.
+- Status: `NRC.modules()`, `NRC.isActive(id)`, `NRC.status(id)`.
+- The bridge needs the KubeJS plugin in the jar. A build made without the KubeJS jars in `libs/` leaves it out, see kubejs.md.
+
 ## Nuclear Radiation optimisations
 
 - **Radius cap** (`nearbyRadiusCap`, default 16): the entity scan radius is capped (Nuclear Radiation default 64 blocks). The active cap is logged at start.
@@ -124,8 +163,9 @@ source Bq   = rate x bqPerSvPerHour
 
 ## Addon events
 
+- `NuclearDetonationEvent`: posted on the game bus before a detonation leaves fallout. `getSourceId()`, `getBlastRadius()`, `setBlastRadius()`, `setFalloutMultiplier()`, cancellable. `NuclearDetonations.detonate(...)` reports a detonation and `NuclearDetonations.registerRadiusReader(...)` teaches the bridge the radius of an explosion entity.
 - `RegisterCompatModulesEvent`: posted to the mod bus of every loaded mod, an addon listens on its own mod bus and registers a `CompatModule`.
-- `ForeignSourceBridgeEvent`: posted on the game bus before a bridge turns a foreign value into a player source. It is posted for HBM, Create Nuclear, Alex's Caves and SQ-Nuclear. `getSourceModId()` names the mod, `getAmount()` is the value in that mod's unit, `setAmount()` changes it. Cancelling the event, or setting the amount to 0, removes the player's source for that pass.
+- `ForeignSourceBridgeEvent`: posted on the game bus before a bridge turns a foreign value into a player source. It is posted for HBM, Create Nuclear, Alex's Caves and SQ-Nuclear. `getSourceModId()` names the mod, `getAmount()` is the value in that mod's unit, `setAmount()` changes it, `setAbsoluteBq()` skips the config calibration and sets the source strength directly. Cancelling the event, or setting the amount to 0, removes the player's source for that pass.
 
 ## Safety checks and commands
 
@@ -133,7 +173,8 @@ A compat only starts when its target looks the way it was written for: the modul
 
 - `/nrc` or `/nrc status`: state of every module.
 - `/nrc reenable <module>`: brings an automatically disabled module back.
-- `/nrc radstatus`: expected and measured dose and the suggested calibration.
+- `/nrc radstatus`: expected and measured dose and the suggested calibration, and the nearest detonation hot spot.
+- `/nrc detonate <blastRadius>`: creates nuclear fallout at your position, for testing.
 
 Statuses: `ACTIVE`, `DISABLED_BY_CONFIG`, `MISSING_MOD`, `DEPENDENCY_OFF`, `VERSION_UNSUPPORTED`, `NATIVE_COMPAT` (the original mod already ships the compat), `API_MISMATCH`, `MIXIN_MISSING`, `AUTO_DISABLED`.
 
@@ -324,6 +365,40 @@ File: `config/nuclearradiationcompatibility-common.toml`. The config screen show
 | `respiratorFilterCheck` | `true` | true / false | Nuclear Radiation counts the SQ-Nuclear respirator as protection only while it still has filter time left. Needs hazmatProtection. |
 | `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for the source that follows a player. |
 
+### `compat.burnt_additions`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Burnt Additions support. Off: the Burnt Additions mixins are not applied after a restart and nothing is registered. |
+| `breathingEquipment` | `true` | true / false | Helmets in the tag burnt_additions:breathing_equipment (the Gas Mask and anything an addon adds) also protect against airborne radiation. Items Nuclear Radiation already has a protection for are left alone. |
+| `breathingProtection` | `0.5` | 0 to 1 | Alpha and beta protection of such a helmet, 0 = none, 1 = full. Gamma and neutrons are not stopped by a mask. |
+| `fireResuspension` | `true` | true / false | Burnt Additions' soul fire, flaming tar and devil flames lift ground fallout like vanilla fire does. Needs the PotR compat. |
+| `fireShare` | `0.02` | 0 to 1 | Share of the chunk's ground fallout lifted per tick of such a fire. |
+| `eruptionResuspension` | `true` | true / false | A Burnt Additions eruption block lifts a large part of the ground fallout of its chunk. Needs the PotR compat. |
+| `eruptionShare` | `0.25` | 0 to 1 | Share of the chunk's ground fallout lifted per eruption tick. |
+
+### `compat.detonations`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Nuclear detonations of any mod (Alex's Caves bombs and the Nuke Bay among them) leave radioactive fallout in Nuclear Radiation. Off: nothing is registered and no entity is watched. |
+| `defaultBlastRadius` | `15` | 1 to 1000 | Blast radius in blocks used for a detonation whose source did not report one. |
+| `bqPerSquareBlock` | `4e+10` | 1 to 1e+30 | Calibration: total Becquerel of fallout per square block of blast radius. Radius 15 gives 9E12 Bq with the default. |
+| `groundZeroShare` | `0.4` | 0 to 1 | Share of the fallout that stays at ground zero as a hot spot. |
+| `airShare` | `0.3` | 0 to 1 | Share of the fallout lifted into the air so it drifts with the wind. Needs the PotR compat, otherwise this share is spread over the ring. |
+| `falloutRadiusMultiplier` | `2.5` | 1 to 20 | Outer radius of the ring of hot spots, as a multiple of the blast radius. |
+| `hotSpotMinutes` | `120` | 1 to 100000 | Minutes of game time (1200 ticks each) until a hot spot has faded to 1% of its start strength and is removed. |
+| `maxHotSpots` | `96` | 8 to 4096 | Most hot spots alive at the same time. A new detonation removes the oldest ones when the limit is reached. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope of the hot spots. |
+
+### `compat.kubejs`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | KubeJS bridge: the NRC object in server scripts. Off: scripts cannot reach Nuclear Radiation Compatibility and no script source or handler is kept. |
+| `maxScriptSources` | `256` | 1 to 65536 | Most radiation sources scripts may keep alive at once. |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope of a script source when the script does not name one. |
+
 ### `compat.nr_optimizations`
 
 | Option | Default | Allowed | What it does |
@@ -332,4 +407,3 @@ File: `config/nuclearradiationcompatibility-common.toml`. The config screen show
 | `nearbyRadiusCap` | `16` | 4 to 256 | Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity. |
 | `mutationCheckEveryNthCall` | `1` | 1 to 100 | Only every Nth mutation check of an entity really runs, counted in Nuclear Radiation samples. 1 = off, vanilla behaviour. The saving is small, measure with spark before raising it. |
 | `skippedEntityNamespaces` | `` | text | Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity. |
-

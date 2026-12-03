@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1
+
+- New: Nuclear Bomb Bay support and nuclear detonation. A nuclear explosion leaves hot spots at ground zero and in two rings around it, plus fallout that joins the PotR air and drifts with the wind. Alex's Caves bombs and the Nuke Bay work out of the box (Alex's Caves 2.0.3 NeoForge port), other mods add their explosion entity to the tag `nuclear_explosions`, call `NuclearDetonations.detonate` or use KubeJS. Hot spots fade over `hotSpotMinutes` and are saved with the world. Options under `compat.detonations`, test command `/nrc detonate <blastRadius>`.
+- New: Burnt Additions support. Breathing helmets (the Gas Mask) protect against airborne radiation, Soul Fire, Flaming Tar, Devil Flames and eruptions lift ground fallout. Options under `compat.burnt_additions`.
+- New: KubeJS bridge. The `NRC` object in server scripts: change or replace the radiation calculation of any player bridge (an alternative to the calibration in the config), shape or trigger detonations, add sources, armor protection and radioactive items. Options under `compat.kubejs`, guide in `docs/kubejs.md`. The plugin is compiled only when the KubeJS and Rhino jars are in `libs/`.
+- `ForeignSourceBridgeEvent` has `setAbsoluteBq()`, which skips the config calibration. All player bridges, HBM included, honour it.
+- New API: `NuclearDetonationEvent`, `NuclearDetonations`, entity tag `nuclear_explosions`.
+- A mixin rule can now name several targets, each is checked on its own.
+
 ## 1.4.0
 
 - New: SQ-Nuclear support. A player's SQ-Nuclear radiation becomes a Nuclear Radiation source, SQ-Nuclear's hazmat suit and respirator protect against Nuclear Radiation (a respirator without filter time does not), and in `NR_ONLY` Nuclear Radiation deals the damage instead of SQ-Nuclear's radiation sickness. Options under `compat.sq_nuclear`.

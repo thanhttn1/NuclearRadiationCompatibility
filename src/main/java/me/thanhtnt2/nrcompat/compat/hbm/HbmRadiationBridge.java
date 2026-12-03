@@ -161,7 +161,7 @@ public final class HbmRadiationBridge extends GuardedModule {
     private void mirrorPlayer(MinecraftServer server, ServerLevel level, ServerPlayer player, double hbmRad, Mirror mirror) throws Exception {
         ForeignSourceBridgeEvent event = NeoForge.EVENT_BUS.post(new ForeignSourceBridgeEvent("hbm", level, player, hbmRad));
         if (event.isCanceled()) return;
-        double bq = event.getAmount() * Settings.hbmBqPerRad;
+        double bq = event.hasAbsoluteBq() ? event.getAbsoluteBq() : event.getAmount() * Settings.hbmBqPerRad;
         BlockPos pos = player.blockPosition();
         UUID uuid = player.getUUID();
         if (mirror != null && (mirror.dimension != level.dimension() || mirror.pos.distSqr(pos) > 9.0D)) {

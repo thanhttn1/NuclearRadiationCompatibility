@@ -14,6 +14,9 @@ public final class NrcTags {
         /** Entities Nuclear Radiation does not simulate at all (saves server time on mob farms). */
         public static final TagKey<EntityType<?>> NR_SKIPPED = TagKey.create(Registries.ENTITY_TYPE, id("nr_skipped_entities"));
 
+        /** Entities that mark a nuclear detonation the moment they appear, for example the explosion entity of a bomb mod. Addons add their own through JSON. */
+        public static final TagKey<EntityType<?>> NUCLEAR_EXPLOSIONS = TagKey.create(Registries.ENTITY_TYPE, id("nuclear_explosions"));
+
         private EntityTypes() {}
     }
 

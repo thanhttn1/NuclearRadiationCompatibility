@@ -1,15 +1,18 @@
 package me.thanhtnt2.nrcompat.core.command;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 
 import java.util.Locale;
 
 import me.thanhtnt2.nrcompat.api.CompatModule;
+import me.thanhtnt2.nrcompat.api.NuclearDetonations;
 import me.thanhtnt2.nrcompat.compat.alexscaves.AlexsCavesBridge;
 import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.sqnuclear.SqNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
+import me.thanhtnt2.nrcompat.compat.detonation.DetonationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
@@ -17,13 +20,14 @@ import me.thanhtnt2.nrcompat.core.module.GuardedModule;
 import me.thanhtnt2.nrcompat.core.module.ModuleRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class NrcCommands {
     private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin",
-            "ArmorGuardMixin", "BurntFireHooksMixin", "SqSicknessMixin",
+            "ArmorGuardMixin", "BurntFireHooksMixin", "SqSicknessMixin", "BurntAdditionsFireMixin", "BurntAdditionsEruptionMixin",
             "NrNearbyRadiusCapMixin", "NrMutationThrottleMixin", "NrEntityIgnoreMixin"};
 
     private NrcCommands() {}
@@ -35,6 +39,9 @@ public final class NrcCommands {
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("reenable")
                         .then(Commands.argument("module", StringArgumentType.word()).executes(ctx -> reenable(ctx.getSource(), StringArgumentType.getString(ctx, "module")))))
+                .then(Commands.literal("detonate")
+                        .then(Commands.argument("blastRadius", DoubleArgumentType.doubleArg(1.0D, 1000.0D))
+                                .executes(ctx -> detonate(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "blastRadius")))))
                 .then(Commands.literal("radstatus").executes(ctx -> radiation(ctx.getSource()))));
     }
 
@@ -58,6 +65,13 @@ public final class NrcCommands {
         return 1;
     }
 
+    // lets pack makers test the fallout without building a bomb
+    private static int detonate(CommandSourceStack source, double blastRadius) {
+        boolean created = NuclearDetonations.detonate(source.getLevel(), BlockPos.containing(source.getPosition()), blastRadius, "command");
+        reply(source, created ? "Fallout created, " + DetonationBridge.INSTANCE.spotCount() + " hot spots alive" : "No fallout: detonation_bridge is " + DetonationBridge.INSTANCE.status());
+        return created ? 1 : 0;
+    }
+
     private static int radiation(CommandSourceStack source) {
         HbmRadiationBridge bridge = HbmRadiationBridge.INSTANCE;
         HbmRadiationTakeover takeover = HbmRadiationTakeover.INSTANCE;
@@ -73,6 +87,7 @@ public final class NrcCommands {
         AlexsCavesBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         SqNuclearBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         PotrFallout.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
+        DetonationBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         return 1;
     }
 
