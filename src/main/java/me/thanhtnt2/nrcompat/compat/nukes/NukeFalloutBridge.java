@@ -1,4 +1,4 @@
-package me.thanhtnt2.nrcompat.compat.detonation;
+package me.thanhtnt2.nrcompat.compat.nukes;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.ToDoubleFunction;
 
 import me.thanhtnt2.nrcompat.api.event.NuclearDetonationEvent;
 import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
@@ -31,16 +29,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 
-public final class DetonationBridge extends GuardedModule {
-    public static final String ID = "detonation_bridge";
-    public static final DetonationBridge INSTANCE = new DetonationBridge();
+public final class NukeFalloutBridge extends GuardedModule {
+    public static final String ID = "nuke_fallout_bridge";
+    public static final NukeFalloutBridge INSTANCE = new NukeFalloutBridge();
     private static final String LEDGER = "detonation_spots";
-    private static final String AC_MODID = "alexscaves";
     private static final String AC_EXPLOSION_CLASS = "com.github.alexmodguy.alexscaves.server.entity.item.NuclearExplosionEntity";
-    private static final String AC_EXPLOSION_TYPE = "nuclear_explosion";
+    private static final ResourceLocation AC_EXPLOSION_TYPE = ResourceLocation.fromNamespaceAndPath("alexscaves", "nuclear_explosion");
     // Alex's Caves destroys 15 blocks per chunk of size, see NuclearExplosionEntity#tick
     private static final double AC_BLOCKS_PER_SIZE_CHUNK = 15.0D;
     // hot spots fade slowly, a pass every 5 seconds is plenty
@@ -64,13 +60,15 @@ public final class DetonationBridge extends GuardedModule {
     }
 
     private final List<Spot> spots = new ArrayList<>();
-    private final Map<EntityType<?>, ToDoubleFunction<Entity>> readers = new ConcurrentHashMap<>();
+    private EntityType<?> explosionType;
+    private Method explosionSize;
+    private Method explosionIntentional;
     private NrAccess nr;
     private long now;
     private boolean dirty;
 
-    private DetonationBridge() {
-        super(ID, new String[] {"nuclear_radiation"});
+    private NukeFalloutBridge() {
+        super(ID, new String[] {"alexscaves", "nuclear_radiation"});
     }
 
     @Override
@@ -79,54 +77,41 @@ public final class DetonationBridge extends GuardedModule {
     }
 
     @Override
-    protected void probe() {
-        nr = new NrAccess(Settings.detIsotope);
-        if (ModList.get().isLoaded(AC_MODID)) registerAlexsCavesReader();
+    protected Map<String, List<String>> knownVersions() {
+        return Map.of("nuclear_radiation", List.of("1.0."), "alexscaves", List.of("2."));
     }
 
-    private void registerAlexsCavesReader() {
-        try {
-            Class<?> explosion = Reflect.cls(AC_EXPLOSION_CLASS);
-            Method size = Reflect.method(explosion, "getSize");
-            Method intentional = Reflect.method(explosion, "isIntentionalGameDesign");
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath(AC_MODID, AC_EXPLOSION_TYPE))
-                    .orElseThrow(() -> new ApiMismatchException("entity type alexscaves:" + AC_EXPLOSION_TYPE + " is not registered"));
-            readers.put(type, entity -> alexsCavesRadius(entity, size, intentional));
-        } catch (RuntimeException e) {
-            Log.debug("[{}] Alex's Caves explosions use the default radius: {}", ID, e.toString());
-        }
+    @Override
+    protected void probe() {
+        nr = new NrAccess(Settings.detIsotope);
+        Class<?> explosion = Reflect.cls(AC_EXPLOSION_CLASS);
+        explosionSize = Reflect.method(explosion, "getSize");
+        explosionIntentional = Reflect.method(explosion, "isIntentionalGameDesign");
+        explosionType = BuiltInRegistries.ENTITY_TYPE.getOptional(AC_EXPLOSION_TYPE)
+                .orElseThrow(() -> new ApiMismatchException("entity type " + AC_EXPLOSION_TYPE + " is not registered"));
+    }
+
+    /** Called for every entity that joins a world, only the Alex's Caves explosion is of interest. */
+    public void onEntityJoin(Entity entity, ServerLevel level) {
+        if (!isActive() || entity.getType() != explosionType) return;
+        String origin = NukeOrigin.take();
+        guarded(() -> reportExplosion(entity, level, origin));
     }
 
     // the "intentional game design" explosion is a joke effect without radiation in Alex's Caves itself
-    private static double alexsCavesRadius(Entity entity, Method size, Method intentional) {
-        try {
-            if ((Boolean) intentional.invoke(entity)) return 0.0D;
-            return Math.ceil(((Number) size.invoke(entity)).doubleValue()) * AC_BLOCKS_PER_SIZE_CHUNK;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return Settings.detDefaultRadius;
-        }
-    }
-
-    public void registerReader(EntityType<?> type, ToDoubleFunction<Entity> reader) {
-        readers.put(type, reader);
-    }
-
-    /** Called for every tagged explosion entity that appears in a world. */
-    public void onExplosionEntity(Entity entity, ServerLevel level) {
-        if (!isActive()) return;
-        ToDoubleFunction<Entity> reader = readers.get(entity.getType());
-        double radius = reader == null ? Settings.detDefaultRadius : reader.applyAsDouble(entity);
-        if (radius <= 0.0D) return;
-        String source = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        detonate(level, entity.blockPosition(), radius, source);
+    private void reportExplosion(Entity explosion, ServerLevel level, String origin) throws ReflectiveOperationException {
+        if ((Boolean) explosionIntentional.invoke(explosion)) return;
+        double radius = Math.ceil(((Number) explosionSize.invoke(explosion)).doubleValue()) * AC_BLOCKS_PER_SIZE_CHUNK;
+        double multiplier = NukeOrigin.NUKE_BAY.equals(origin) ? Settings.detNukeBayMult : 1.0D;
+        detonate(level, explosion.blockPosition(), radius, origin, multiplier);
     }
 
     /** @return true when fallout was created */
-    public boolean detonate(ServerLevel level, BlockPos groundZero, double blastRadius, String sourceId) {
-        if (!isActive()) return false;
-        double radius = blastRadius > 0.0D ? blastRadius : Settings.detDefaultRadius;
-        NuclearDetonationEvent event = NeoForge.EVENT_BUS.post(new NuclearDetonationEvent(sourceId, level, groundZero, radius));
+    public boolean detonate(ServerLevel level, BlockPos groundZero, double blastRadius, String origin, double multiplier) {
+        if (!isActive() || blastRadius <= 0.0D || multiplier <= 0.0D) return false;
+        NuclearDetonationEvent event = NeoForge.EVENT_BUS.post(new NuclearDetonationEvent(origin, level, groundZero, blastRadius));
         if (event.isCanceled() || event.getBlastRadius() <= 0.0D) return false;
+        event.setFalloutMultiplier(event.getFalloutMultiplier() * multiplier);
         boolean[] created = {false};
         guarded(() -> created[0] = spread(level, groundZero, event));
         return created[0];
@@ -174,6 +159,7 @@ public final class DetonationBridge extends GuardedModule {
         spot.startTick = now;
         spot.lifeTicks = Settings.detLifetimeMinutes * 1200L;
         spot.source = nr.addSource(level, pos, bq);
+        if (spot.source == null) return;
         spot.id = nr.idOf(spot.source);
         spots.add(spot);
     }
@@ -269,6 +255,7 @@ public final class DetonationBridge extends GuardedModule {
             if (elapsed >= spot.lifeTicks) return;
             spot.shownBq = spot.startBq * Math.pow(FADE_TARGET, (double) elapsed / spot.lifeTicks);
             spot.source = nr.addSource(level, spot.pos, spot.shownBq);
+            if (spot.source == null) return;
             spot.id = nr.idOf(spot.source);
             spots.add(spot);
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -277,9 +264,14 @@ public final class DetonationBridge extends GuardedModule {
     }
 
     @Override
-    public void onServerStopping(MinecraftServer server) {
+    public void onLevelSave(MinecraftServer server) {
         if (nr == null || !isActive()) return;
         guarded(() -> writeLedger(server));
+    }
+
+    @Override
+    public void onServerStopping(MinecraftServer server) {
+        onLevelSave(server);
     }
 
     public int spotCount() {
@@ -299,7 +291,7 @@ public final class DetonationBridge extends GuardedModule {
                 nearest = spot;
             }
         }
-        String text = "Detonation hot spots: " + spots.size();
+        String text = "Nuke fallout hot spots: " + spots.size();
         if (nearest != null) text += String.format(Locale.ROOT, ", nearest %.0f blocks away with %.3e Bq", Math.sqrt(best), nearest.shownBq);
         return List.of(text);
     }

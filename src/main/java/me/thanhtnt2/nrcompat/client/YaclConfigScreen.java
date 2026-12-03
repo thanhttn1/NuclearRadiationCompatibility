@@ -147,7 +147,7 @@ public final class YaclConfigScreen {
     private static void save() {
         NrcConfig.LOG_LEVEL.save();
         Settings.reload();
-        if (ServerEvents.isServerRunning()) ModuleRegistry.refreshAll();
+        ServerEvents.requestModuleRefresh();
     }
 
     private static String pretty(String key) {

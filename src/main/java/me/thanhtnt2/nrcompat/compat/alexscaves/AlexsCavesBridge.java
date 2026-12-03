@@ -11,6 +11,7 @@ import java.util.Set;
 import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
+import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
 import me.thanhtnt2.nrcompat.core.nr.ContentCatalog;
@@ -61,7 +62,16 @@ public final class AlexsCavesBridge extends GuardedModule {
 
     @Override
     protected List<String> requiredMixins() {
-        return List.of("AcIrradiatedEffectMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin");
+        return List.of("AcIrradiatedEffectMixin");
+    }
+
+    @Override
+    protected String activeNote() {
+        List<String> missing = new ArrayList<>();
+        for (String mixin : List.of("AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin")) {
+            if (!MixinLedger.isApplied(mixin)) missing.add(mixin);
+        }
+        return missing.isEmpty() ? "" : "item radiation not mirrored, missing " + String.join(", ", missing);
     }
 
     @Override

@@ -93,9 +93,11 @@ public final class CrownsBridge extends GuardedModule {
         }
         if (known == null) {
             if (assemblies.size() >= Settings.crownsMaxSources) return;
+            Object source = nr.addSource(level, pos, bq);
+            if (source == null) return;
             known = new Assembly();
-            known.source = nr.addSource(level, pos, bq);
-            known.id = nr.idOf(known.source);
+            known.source = source;
+            known.id = nr.idOf(source);
             known.bq = bq;
             assemblies.put(key, known);
             ledgerDirty = true;

@@ -142,19 +142,24 @@ public final class PotrFallout extends GuardedModule {
         nr = new NrAccess(Settings.potrIsotope);
     }
 
-    public void onFurnace(Level level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity furnace) {
-        if (!Settings.potrFurnaceSmoke || !isActive() || !(level instanceof ServerLevel server)) return;
-        if (!isLit(state) || (level.getGameTime() + pos.asLong()) % 20L != 0L) return;
+    /** @return true when dust was released, so the mixin ledger only counts real work */
+    public boolean onFurnace(Level level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity furnace) {
+        if (!Settings.potrFurnaceSmoke || !isActive() || !(level instanceof ServerLevel server)) return false;
+        if (!isLit(state) || (level.getGameTime() + pos.asLong()) % 20L != 0L) return false;
         double bq = activityOf(furnace.getItem(0));
-        if (bq > 0.0D) emit(server, pos, bq * Settings.potrFurnaceShare);
+        if (bq <= 0.0D) return false;
+        emit(server, pos, bq * Settings.potrFurnaceShare);
+        return true;
     }
 
-    public void onCampfire(Level level, BlockPos pos, BlockState state, CampfireBlockEntity campfire) {
-        if (!Settings.potrCampfireSmoke || !isActive() || !(level instanceof ServerLevel server)) return;
-        if (!isLit(state) || (level.getGameTime() + pos.asLong()) % 20L != 0L) return;
+    public boolean onCampfire(Level level, BlockPos pos, BlockState state, CampfireBlockEntity campfire) {
+        if (!Settings.potrCampfireSmoke || !isActive() || !(level instanceof ServerLevel server)) return false;
+        if (!isLit(state) || (level.getGameTime() + pos.asLong()) % 20L != 0L) return false;
         double bq = 0.0D;
         for (ItemStack stack : campfire.getItems()) bq += activityOf(stack);
-        if (bq > 0.0D) emit(server, pos, bq * Settings.potrCampfireShare);
+        if (bq <= 0.0D) return false;
+        emit(server, pos, bq * Settings.potrCampfireShare);
+        return true;
     }
 
     // random ticks only reach loaded fires, a chunk lookup is all it costs
@@ -386,8 +391,10 @@ public final class PotrFallout extends GuardedModule {
         }
         if (!wanted) return;
         if (cell.airSource == null) {
-            cell.airSource = nr.addSource(level, new BlockPos(chunk.getMiddleBlockX(), airY, chunk.getMiddleBlockZ()), cell.air);
-            cell.airId = nr.idOf(cell.airSource);
+            Object source = nr.addSource(level, new BlockPos(chunk.getMiddleBlockX(), airY, chunk.getMiddleBlockZ()), cell.air);
+            if (source == null) return;
+            cell.airSource = source;
+            cell.airId = nr.idOf(source);
             cell.airShown = cell.air;
             cell.airShownY = airY;
             ledgerDirty = true;
@@ -406,8 +413,10 @@ public final class PotrFallout extends GuardedModule {
             return;
         }
         if (cell.groundSource == null) {
-            cell.groundSource = nr.addSource(level, surface(level, chunk).above(), cell.ground);
-            cell.groundId = nr.idOf(cell.groundSource);
+            Object source = nr.addSource(level, surface(level, chunk).above(), cell.ground);
+            if (source == null) return;
+            cell.groundSource = source;
+            cell.groundId = nr.idOf(source);
             cell.groundShown = cell.ground;
             ledgerDirty = true;
         } else if (changed(cell.ground, cell.groundShown)) {

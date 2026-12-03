@@ -7,6 +7,7 @@ import java.util.Map;
 
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
+import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
 import me.thanhtnt2.nrcompat.core.guard.NativeChecks;
 import me.thanhtnt2.nrcompat.core.guard.Reflect;
 import me.thanhtnt2.nrcompat.core.module.GuardedModule;
@@ -41,6 +42,11 @@ public final class MekanismBridge extends GuardedModule {
     @Override
     protected List<String> requiredMixins() {
         return List.of("MekRadiationLevelMixin");
+    }
+
+    @Override
+    protected String activeNote() {
+        return MixinLedger.isApplied("MekRadiationEntityMixin") ? "" : "Mekanism damage not suppressed, MekRadiationEntityMixin missing";
     }
 
     @Override

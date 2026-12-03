@@ -35,6 +35,7 @@ public final class PlayerMirrors {
     private final String sourceModId;
     private final NrAccess nr;
     private final Map<UUID, Mirror> mirrors = new LinkedHashMap<>();
+    private final List<String> unsent = new ArrayList<>();
     private boolean ledgerDirty;
 
     public PlayerMirrors(String ledgerName, String sourceModId, NrAccess nr) {
@@ -69,9 +70,11 @@ public final class PlayerMirrors {
             mirror = null;
         }
         if (mirror == null) {
+            Object source = nr.addSource(level, pos, bq);
+            if (source == null) return;
             mirror = new Mirror();
-            mirror.source = nr.addSource(level, pos, bq);
-            mirror.id = nr.idOf(mirror.source);
+            mirror.source = source;
+            mirror.id = nr.idOf(source);
             mirror.dimension = level.dimension();
             mirror.pos = pos;
             mirror.bq = bq;
@@ -118,18 +121,27 @@ public final class PlayerMirrors {
     private void drop(MinecraftServer server, Mirror mirror) {
         ledgerDirty = true;
         ServerLevel level = server.getLevel(mirror.dimension);
-        if (level == null) return;
+        if (level == null) {
+            unsent.add(ledgerLine(mirror));
+            return;
+        }
         try {
             nr.removeSource(level, mirror.id);
-        } catch (ReflectiveOperationException ignored) {
-            // the orphan ledger removes it on the next start
+        } catch (ReflectiveOperationException e) {
+            // kept in the ledger so the next start removes it
+            unsent.add(ledgerLine(mirror));
         }
+    }
+
+    private static String ledgerLine(Mirror mirror) {
+        return mirror.dimension.location() + "|" + mirror.id;
     }
 
     private void writeLedger(MinecraftServer server) throws IOException {
         ledgerDirty = false;
         List<String> lines = new ArrayList<>();
-        mirrors.values().forEach(m -> lines.add(m.dimension.location() + "|" + m.id));
+        mirrors.values().forEach(m -> lines.add(ledgerLine(m)));
+        lines.addAll(unsent);
         SourceLedger.write(server, ledgerName, lines);
     }
 }

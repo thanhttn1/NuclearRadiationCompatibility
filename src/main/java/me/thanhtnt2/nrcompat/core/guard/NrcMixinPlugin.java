@@ -30,6 +30,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String BA_PACKAGE = "net.pixelbank.burntadditions.block.";
     private static final String BA_FIRES = BA_PACKAGE + "SoulFireBlock|" + BA_PACKAGE + "FlamingTarBlock|" + BA_PACKAGE + "DevilFlamesBlock|" + BA_PACKAGE + "SoulFlamesGroundBlock";
     private static final String BLOCK_TICK = "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V";
+    private static final String NUKE_BAY_BOMB = "com.lorez.nuke_bay.neoforge.files.entity.bullet.TinyNuke";
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
 
     /** What one mixin needs: switch, target class, required methods and a test for "already done by the original mod". */
@@ -85,6 +86,7 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                     new Method("onBlockIgnited", FIRE_HOOK_ARGS)), NEVER)),
             Map.entry("BurntAdditionsFireMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_FIRES, List.of(new Method("tick", BLOCK_TICK)), NEVER)),
             Map.entry("BurntAdditionsEruptionMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_PACKAGE + "EruptionBlock", List.of(new Method("tick", BLOCK_TICK)), NEVER)),
+            Map.entry("NukeBayBoomMixin", new Rule(EarlyConfig.NUKES, NUKE_BAY_BOMB, List.of(new Method("boom", "()V")), NEVER)),
             Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)));
 

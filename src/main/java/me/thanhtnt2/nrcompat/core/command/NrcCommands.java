@@ -6,13 +6,12 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.Locale;
 
 import me.thanhtnt2.nrcompat.api.CompatModule;
-import me.thanhtnt2.nrcompat.api.NuclearDetonations;
 import me.thanhtnt2.nrcompat.compat.alexscaves.AlexsCavesBridge;
 import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.sqnuclear.SqNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
-import me.thanhtnt2.nrcompat.compat.detonation.DetonationBridge;
+import me.thanhtnt2.nrcompat.compat.nukes.NukeFalloutBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
 import me.thanhtnt2.nrcompat.core.guard.MixinLedger;
@@ -67,8 +66,8 @@ public final class NrcCommands {
 
     // lets pack makers test the fallout without building a bomb
     private static int detonate(CommandSourceStack source, double blastRadius) {
-        boolean created = NuclearDetonations.detonate(source.getLevel(), BlockPos.containing(source.getPosition()), blastRadius, "command");
-        reply(source, created ? "Fallout created, " + DetonationBridge.INSTANCE.spotCount() + " hot spots alive" : "No fallout: detonation_bridge is " + DetonationBridge.INSTANCE.status());
+        boolean created = NukeFalloutBridge.INSTANCE.detonate(source.getLevel(), BlockPos.containing(source.getPosition()), blastRadius, "command", 1.0D);
+        reply(source, created ? "Fallout created, " + NukeFalloutBridge.INSTANCE.spotCount() + " hot spots alive" : "No fallout: " + NukeFalloutBridge.ID + " is " + NukeFalloutBridge.INSTANCE.status());
         return created ? 1 : 0;
     }
 
@@ -87,7 +86,7 @@ public final class NrcCommands {
         AlexsCavesBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         SqNuclearBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         PotrFallout.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
-        DetonationBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
+        NukeFalloutBridge.INSTANCE.describeAround(player).forEach(line -> reply(source, line));
         return 1;
     }
 

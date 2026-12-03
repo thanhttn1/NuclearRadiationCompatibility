@@ -38,6 +38,9 @@ config="${mod_id}.burntadditions.mixins.json"
 config="${mod_id}.alexscaves.mixins.json"
 
 [[mixins]]
+config="${mod_id}.nukes.mixins.json"
+
+[[mixins]]
 config="${mod_id}.nuclearradiation.mixins.json"
 
 [[dependencies.${mod_id}]]

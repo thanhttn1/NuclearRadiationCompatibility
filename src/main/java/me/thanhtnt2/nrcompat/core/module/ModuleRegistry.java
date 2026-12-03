@@ -57,6 +57,10 @@ public final class ModuleRegistry {
         for (CompatModule module : MODULES) isolate(module, () -> module.onServerStopping(server));
     }
 
+    public static void saving(MinecraftServer server) {
+        for (CompatModule module : MODULES) isolate(module, () -> module.onLevelSave(server));
+    }
+
     public static void dataLoaded(MinecraftServer server) {
         for (CompatModule module : MODULES) isolate(module, () -> module.onDataLoaded(server));
     }

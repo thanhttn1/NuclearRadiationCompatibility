@@ -34,7 +34,7 @@ public final class CompatCatalog {
             entry("adchimneys", "Advanced Chimneys", List.of("adchimneys", "adpother"), List.of("adchimneys_bridge"), false),
             entry("burnt", "Burnt", List.of("burnt", "adpother"), List.of("burnt_bridge"), true),
             entry("burnt_additions", "Burnt Additions", List.of("burnt_additions", "burnt"), List.of("burnt_additions_bridge"), true),
-            entry("detonations", "Nuclear detonations (Alex's Caves, Nuke Bay, addons)", List.of(), List.of("detonation_bridge"), false),
+            entry("detonations", "Alex's Caves nukes and Nuclear Bomb Bay", List.of("alexscaves"), List.of("nuke_fallout_bridge"), true),
             entry("kubejs", "KubeJS", List.of("kubejs"), List.of("kubejs_bridge"), false),
             entry("sq_nuclear", "SQ-Nuclear", List.of("nuclearsq"), List.of("sqnuclear_bridge"), true),
             entry("nr_optimizations", "Nuclear Radiation optimisations", List.of(), List.of("nr_optimizations"), true));

@@ -22,8 +22,11 @@ public final class NrAccess {
 
     private static final double LN2 = Math.log(2.0D);
 
+    private static final int FREE_SPOT_TRIES = 4;
+
     private final Method registryGet;
     private final Method register;
+    private final Method atBlock;
     private final Method remove;
     private final Method queryRadius;
     private final Method refresh;
@@ -54,6 +57,7 @@ public final class NrAccess {
 
         registryGet = Reflect.staticMethod(registry, "get", ServerLevel.class);
         register = Reflect.method(registry, "register", worldSource);
+        atBlock = Reflect.method(registry, "atBlock", BlockPos.class);
         remove = Reflect.method(registry, "remove", UUID.class);
         queryRadius = Reflect.method(registry, "queryRadius", Vec3.class, double.class);
         refresh = Reflect.method(abstractSource, "refresh", profile);
@@ -104,11 +108,18 @@ public final class NrAccess {
         return builderBuild.invoke(builder);
     }
 
-    /** Creates a non-contaminating source and returns NR's source object. */
+    /**
+     * Creates a non-contaminating source and returns the object NR really keeps, or null when NR did not keep one.
+     * NR merges two leftover sources on the same block into the older one and drops sources below its minimum activity, so a spot that is taken is skipped by moving up.
+     */
     public Object addSource(ServerLevel level, BlockPos pos, double bq) throws ReflectiveOperationException {
-        Object source = leftOverConstructor.newInstance(level, pos, profile(level, bq), level.getGameTime(), Boolean.FALSE);
-        register.invoke(registryGet.invoke(null, level), source);
-        return source;
+        Object registry = registryGet.invoke(null, level);
+        BlockPos free = pos;
+        for (int step = 0; step < FREE_SPOT_TRIES && atBlock.invoke(registry, free) != null; step++) free = free.above();
+        if (atBlock.invoke(registry, free) != null) return null;
+        Object source = leftOverConstructor.newInstance(level, free, profile(level, bq), level.getGameTime(), Boolean.FALSE);
+        register.invoke(registry, source);
+        return atBlock.invoke(registry, free) == source ? source : null;
     }
 
     public void updateSource(ServerLevel level, Object source, double bq) throws ReflectiveOperationException {

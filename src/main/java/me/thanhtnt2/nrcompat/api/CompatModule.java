@@ -22,6 +22,9 @@ public interface CompatModule {
 
     default void onServerStopping(MinecraftServer server) {}
 
+    /** Called right before Nuclear Radiation saves the world, so ledgers cover every source it is about to persist. */
+    default void onLevelSave(MinecraftServer server) {}
+
     /** Called after datapacks (re)load, the moment NR wipes its isotope registry. */
     default void onDataLoaded(MinecraftServer server) {}
 }

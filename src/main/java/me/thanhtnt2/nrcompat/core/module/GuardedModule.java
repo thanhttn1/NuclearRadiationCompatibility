@@ -3,6 +3,7 @@ package me.thanhtnt2.nrcompat.core.module;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
@@ -24,6 +25,7 @@ public abstract class GuardedModule implements CompatModule {
     private final String[] requiredMods;
     private final String[] dependsOn;
     private final AtomicInteger errors = new AtomicInteger();
+    private volatile long lastErrorNanos;
     private volatile CompatStatus status = CompatStatus.NOT_INITIALIZED;
     private volatile String detail = "";
     private volatile boolean probed = false;
@@ -162,6 +164,9 @@ public abstract class GuardedModule implements CompatModule {
     }
 
     public final void recordError(Throwable t) {
+        long now = System.nanoTime();
+        if (now - lastErrorNanos > TimeUnit.MINUTES.toNanos(Settings.errorWindowMinutes)) errors.set(0);
+        lastErrorNanos = now;
         int count = errors.incrementAndGet();
         if (Log.debugOn() || count == 1) NuclearRadiationCompatibility.LOGGER.warn("[{}] error {}/{}", id, count, Settings.errorLimit, t);
         if (count < Settings.errorLimit) return;

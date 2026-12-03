@@ -9,9 +9,9 @@ import me.thanhtnt2.nrcompat.compat.adchimneys.ChimneyBridge;
 import me.thanhtnt2.nrcompat.compat.alexscaves.AlexsCavesBridge;
 import me.thanhtnt2.nrcompat.compat.burnt.BurntBridge;
 import me.thanhtnt2.nrcompat.compat.burntadditions.BurntAdditionsBridge;
-import me.thanhtnt2.nrcompat.compat.detonation.DetonationBridge;
 import me.thanhtnt2.nrcompat.compat.kubejs.KubeJsBridge;
 import me.thanhtnt2.nrcompat.compat.pollutantpump.PumpBridge;
+import me.thanhtnt2.nrcompat.compat.nukes.NukeFalloutBridge;
 import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.sqnuclear.SqNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
@@ -52,7 +52,7 @@ public final class NuclearRadiationCompatibility {
     private void onConfig(ModConfigEvent event) {
         if (event.getConfig().getSpec() != NrcConfig.SPEC) return;
         Settings.reload();
-        if (ServerEvents.isServerRunning()) ModuleRegistry.refreshAll();
+        ServerEvents.requestModuleRefresh();
     }
 
     // order matters: a module may only depend on modules registered before it
@@ -72,7 +72,7 @@ public final class NuclearRadiationCompatibility {
             ModuleRegistry.register(ChimneyBridge.INSTANCE);
             ModuleRegistry.register(BurntBridge.INSTANCE);
             ModuleRegistry.register(BurntAdditionsBridge.INSTANCE);
-            ModuleRegistry.register(DetonationBridge.INSTANCE);
+            ModuleRegistry.register(NukeFalloutBridge.INSTANCE);
             ModuleRegistry.register(KubeJsBridge.INSTANCE);
             ModuleRegistry.register(NrOptimizations.INSTANCE);
             RegisterCompatModulesEvent registration = new RegisterCompatModulesEvent();

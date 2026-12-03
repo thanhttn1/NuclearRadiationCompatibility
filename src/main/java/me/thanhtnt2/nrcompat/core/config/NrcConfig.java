@@ -17,6 +17,7 @@ public final class NrcConfig {
     public static final ModConfigSpec.ConfigValue<String> DEFAULT_MODE;
     public static final ModConfigSpec.ConfigValue<String> VERSION_POLICY;
     public static final ModConfigSpec.IntValue ERROR_LIMIT;
+    public static final ModConfigSpec.IntValue ERROR_WINDOW_MINUTES;
     public static final ModConfigSpec.ConfigValue<String> LOG_LEVEL;
 
     public static final ModConfigSpec.BooleanValue HBM_ENABLED;
@@ -131,7 +132,7 @@ public final class NrcConfig {
     public static final ModConfigSpec.DoubleValue BA_ERUPTION_SHARE;
 
     public static final ModConfigSpec.BooleanValue DET_ENABLED;
-    public static final ModConfigSpec.DoubleValue DET_DEFAULT_RADIUS;
+    public static final ModConfigSpec.DoubleValue DET_NUKE_BAY_MULT;
     public static final ModConfigSpec.DoubleValue DET_BQ_PER_SQ_BLOCK;
     public static final ModConfigSpec.DoubleValue DET_CORE_SHARE;
     public static final ModConfigSpec.DoubleValue DET_AIR_SHARE;
@@ -164,7 +165,8 @@ public final class NrcConfig {
                 "Radiation mode of every compat that is set to INHERIT. NR_ONLY: Nuclear Radiation does all radiation work and the other mod's own radiation code is switched off (recommended, no duplicate simulation). MIRROR: both mods keep their own radiation and are linked, which costs more and needs calibration.");
         VERSION_POLICY = choice("versionPolicy", "SHAPE_ONLY", List.of("SHAPE_ONLY", "WARN", "STRICT"),
                 "How strictly target mod versions are checked. SHAPE_ONLY trusts the code check only, WARN also logs unknown versions, STRICT switches the compat off on an unknown version.");
-        ERROR_LIMIT = integer("errorLimit", 5, 1, 100, "Errors a compat may cause before it switches itself off. /nrc reenable <module> brings it back.");
+        ERROR_LIMIT = integer("errorLimit", 5, 1, 100, "Errors a compat may cause within the window below before it switches itself off. /nrc reenable <module> brings it back.");
+        ERROR_WINDOW_MINUTES = integer("errorWindowMinutes", 10, 1, 1440, "Minutes without an error after which the error count of a compat starts again from zero.");
 
         section("logging");
         LOG_LEVEL = choice("level", "NORMAL", List.of("NORMAL", "DEBUG", "VERBOSE"),
@@ -206,13 +208,13 @@ public final class NrcConfig {
         section("compat.ntm_space");
         SPACE_ENABLED = bool("enabled", true, "NTM Space Continuum support: space radiation scaling.");
         SPACE_ISOTOPES = bool("registerIsotopes", true, "Add the extra elements NTM Space defines to Nuclear Radiation.");
-        SPACE_AMBIENT_SCALE = decimal("ambientScale", 1.0D, 0.0D, 100.0D, "Extra factor on the HBM radiation read in NTM Space dimensions, on top of NTM Space's own multiplier.");
+        SPACE_AMBIENT_SCALE = decimal("ambientScale", 1.0D, 0.0D, 100.0D, "Extra factor on the HBM radiation of NTM Space dimensions, on top of NTM Space's own multiplier. Used in both radiation modes.");
         SPACE_NAMESPACE = string("dimensionNamespace", "ntmspace", "Namespace of the NTM Space dimensions.");
 
         section("compat.mekanism");
         MEK_ENABLED = bool("enabled", true, "Mekanism support. Off: Mekanism's Geiger counter, Dosimeter and HUD show only Mekanism's own radiation and its mixins are not applied after a restart.");
-        MEK_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: Mekanism's own radiation damage is skipped, only Nuclear Radiation hurts. MIRROR: Mekanism keeps its damage too. In both modes Mekanism's devices show Nuclear Radiation's level.");
-        MEK_SV_SCALE = decimal("svScale", 1.0D, 0.0D, 1000.0D, "Calibration: factor from Nuclear Radiation Sv/h to the level Mekanism's devices show.");
+        MEK_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: Mekanism's own radiation damage is skipped, only Nuclear Radiation hurts. MIRROR: Mekanism keeps the damage of entities it irradiates directly. Radiation of blocks (barrels, meltdowns) is always turned into Nuclear Radiation sources by Nuclear Radiation itself. In both modes Mekanism's devices show Nuclear Radiation's level.");
+        MEK_SV_SCALE = decimal("svScale", 1.0D, 0.0D, 1000.0D, "Calibration: factor from Nuclear Radiation Sv/h to the level Mekanism's devices show. 1.0 shows the same number as Nuclear Radiation's own display, which already includes its factor of 72 for the 20 minute day.");
         MEK_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used when this compat has to create a source.");
 
         section("compat.create_nuclear");
@@ -308,8 +310,8 @@ public final class NrcConfig {
         BA_ERUPTION_SHARE = decimal("eruptionShare", 0.25D, 0.0D, 1.0D, "Share of the chunk's ground fallout lifted per eruption tick.");
 
         section("compat.detonations");
-        DET_ENABLED = bool("enabled", true, "Nuclear detonations of any mod (Alex's Caves bombs and the Nuke Bay among them) leave radioactive fallout in Nuclear Radiation. Off: nothing is registered and no entity is watched.");
-        DET_DEFAULT_RADIUS = decimal("defaultBlastRadius", 15.0D, 1.0D, 1000.0D, "Blast radius in blocks used for a detonation whose source did not report one.");
+        DET_ENABLED = bool("enabled", true, "Alex's Caves nuclear explosions, including the ones of the Nuclear Bomb Bay, leave radioactive fallout in Nuclear Radiation. Off: the Nuke Bay mixin is not applied after a restart and no explosion is watched.");
+        DET_NUKE_BAY_MULT = decimal("nukeBayMultiplier", 1.0D, 0.0D, 100.0D, "Factor on the fallout of every Nuclear Bomb Bay bomb. A bay drops many bombs in a row, lower it if that is too much, 0 = no fallout from the bay.");
         DET_BQ_PER_SQ_BLOCK = decimal("bqPerSquareBlock", 4.0E10D, 1.0D, 1.0E30D, "Calibration: total Becquerel of fallout per square block of blast radius. Radius 15 gives 9E12 Bq with the default.");
         DET_CORE_SHARE = decimal("groundZeroShare", 0.4D, 0.0D, 1.0D, "Share of the fallout that stays at ground zero as a hot spot.");
         DET_AIR_SHARE = decimal("airShare", 0.3D, 0.0D, 1.0D, "Share of the fallout lifted into the air so it drifts with the wind. Needs the PotR compat, otherwise this share is spread over the ring.");
@@ -325,7 +327,7 @@ public final class NrcConfig {
 
         section("compat.nr_optimizations");
         OPT_ENABLED = bool("enabled", true, "Performance fixes for Nuclear Radiation. Off: the mixins are not applied after a restart.");
-        OPT_RADIUS_CAP = integer("nearbyRadiusCap", 16, 4, 256, "Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity.");
+        OPT_RADIUS_CAP = integer("nearbyRadiusCap", 64, 4, 256, "Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity. 64 is Nuclear Radiation's own default, lower values are faster but entities far from a source stop being irradiated by it.");
         OPT_MUTATION_NTH = integer("mutationCheckEveryNthCall", 1, 1, 100, "Only every Nth mutation check of an entity really runs, counted in Nuclear Radiation samples. 1 = off, vanilla behaviour. The saving is small, measure with spark before raising it.");
         OPT_SKIPPED_NAMESPACES = string("skippedEntityNamespaces", "", "Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity.");
     }

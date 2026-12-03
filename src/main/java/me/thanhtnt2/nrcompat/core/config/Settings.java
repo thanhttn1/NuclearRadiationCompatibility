@@ -10,6 +10,7 @@ public final class Settings {
     public static volatile String defaultMode = NrcConfig.DEFAULT_MODE.getDefault();
     public static volatile String versionPolicy = NrcConfig.VERSION_POLICY.getDefault();
     public static volatile int errorLimit = NrcConfig.ERROR_LIMIT.getDefault();
+    public static volatile int errorWindowMinutes = NrcConfig.ERROR_WINDOW_MINUTES.getDefault();
     public static volatile String logLevel = NrcConfig.LOG_LEVEL.getDefault();
     public static volatile boolean hbmEnabled = NrcConfig.HBM_ENABLED.getDefault();
     public static volatile String hbmMode = resolve(NrcConfig.HBM_MODE.getDefault(), NrcConfig.DEFAULT_MODE.getDefault());
@@ -110,7 +111,7 @@ public final class Settings {
     public static volatile boolean baEruption = NrcConfig.BA_ERUPTION.getDefault();
     public static volatile double baEruptionShare = NrcConfig.BA_ERUPTION_SHARE.getDefault();
     public static volatile boolean detEnabled = NrcConfig.DET_ENABLED.getDefault();
-    public static volatile double detDefaultRadius = NrcConfig.DET_DEFAULT_RADIUS.getDefault();
+    public static volatile double detNukeBayMult = NrcConfig.DET_NUKE_BAY_MULT.getDefault();
     public static volatile double detBqPerSqBlock = NrcConfig.DET_BQ_PER_SQ_BLOCK.getDefault();
     public static volatile double detCoreShare = NrcConfig.DET_CORE_SHARE.getDefault();
     public static volatile double detAirShare = NrcConfig.DET_AIR_SHARE.getDefault();
@@ -141,6 +142,7 @@ public final class Settings {
         defaultMode = NrcConfig.DEFAULT_MODE.get();
         versionPolicy = NrcConfig.VERSION_POLICY.get();
         errorLimit = NrcConfig.ERROR_LIMIT.get();
+        errorWindowMinutes = NrcConfig.ERROR_WINDOW_MINUTES.get();
         logLevel = NrcConfig.LOG_LEVEL.get();
         hbmEnabled = NrcConfig.HBM_ENABLED.get();
         hbmMode = resolve(NrcConfig.HBM_MODE.get(), NrcConfig.DEFAULT_MODE.get());
@@ -241,7 +243,7 @@ public final class Settings {
         baEruption = NrcConfig.BA_ERUPTION.get();
         baEruptionShare = NrcConfig.BA_ERUPTION_SHARE.get();
         detEnabled = NrcConfig.DET_ENABLED.get();
-        detDefaultRadius = NrcConfig.DET_DEFAULT_RADIUS.get();
+        detNukeBayMult = NrcConfig.DET_NUKE_BAY_MULT.get();
         detBqPerSqBlock = NrcConfig.DET_BQ_PER_SQ_BLOCK.get();
         detCoreShare = NrcConfig.DET_CORE_SHARE.get();
         detAirShare = NrcConfig.DET_AIR_SHARE.get();

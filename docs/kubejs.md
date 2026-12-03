@@ -29,9 +29,7 @@ Put scripts in `kubejs/server_scripts/` of the instance, for example `kubejs/ser
 | `NRC.status(id)` | Status name: `ACTIVE`, `DISABLED_BY_CONFIG`, `MISSING_MOD`, ... |
 | `NRC.onForeignSource(fn)` | `fn(event)` runs for the radiation any other mod puts on a player |
 | `NRC.onForeignSource(modId, fn)` | Same, only for one mod |
-| `NRC.onDetonation(fn)` | `fn(event)` runs for every nuclear detonation |
-| `NRC.detonate(level, x, y, z, blastRadius)` | Creates fallout like a detonation, returns `true` when it worked |
-| `NRC.radiusOf(entityTypeId, fn)` | Teaches the bridge the blast radius of an explosion entity, `fn(entity)` returns blocks |
+| `NRC.onDetonation(fn)` | `fn(event)` runs for every Alex's Caves nuclear explosion, the Nuclear Bomb Bay's too |
 | `NRC.addSource(level, x, y, z, bq)` | Creates a radiation source, returns its id (empty text on failure) |
 | `NRC.addSource(level, x, y, z, bq, isotope)` | Same with an isotope such as `'nr:cs_137'` |
 | `NRC.setSourceBq(id, bq)` | Changes the strength of a source from `addSource` |
@@ -74,29 +72,13 @@ Things to know:
 | Create Nuclear | `createnuclear_bridge` | `onForeignSource('createnuclear', ...)` for the irradiated biome value of a player |
 | Create: CROWNS | `crowns_bridge` | Assemblies are sources of their own, use `NRC.addSource` for extra ones |
 | Alex's Caves | `alexscaves_bridge` | `onForeignSource('alexscaves', ...)` for the effect level of the Irradiated effect, `NRC.armor` for more protective items |
-| Nuclear detonations (Alex's Caves bombs, the Nuke Bay, other mods) | `detonation_bridge` | `onDetonation`, `detonate`, `radiusOf`, and the entity tag below |
-| Pollution of the Realms | `potr_fallout` | Fallout of a detonation joins its air, so `onDetonation` shapes PotR fallout too |
+| Alex's Caves nukes, Nuclear Bomb Bay | `nuke_fallout_bridge` | `onDetonation`, `event.sourceId` is `alexscaves` or `nuke_bay` |
+| Pollution of the Realms | `potr_fallout` | Fallout of a nuke joins its air, so `onDetonation` shapes PotR fallout too |
 | Pollutant Pump, Advanced Chimneys | `pollutant_pump_bridge`, `adchimneys_bridge` | Nothing of their own, they work on the PotR fallout |
 | Burnt | `burnt_bridge` | Nothing of its own, Burnt's wind and fires work on the PotR fallout |
 | Burnt Additions | `burnt_additions_bridge` | `NRC.armor` or the tag `burnt_additions:breathing_equipment` (a KubeJS tag event can fill it) for more breathing helmets |
 | SQ-Nuclear | `sqnuclear_bridge` | `onForeignSource('nuclearsq', ...)` for the Sv/h of SQ-Nuclear at a player |
 | KubeJS | `kubejs_bridge` | This page |
-
-Another mod's nuclear bomb joins the detonation bridge in two steps:
-
-```js
-ServerEvents.tags('entity_type', event => {
-  event.add('nuclearradiationcompatibility:nuclear_explosions', 'mymod:mega_explosion')
-})
-```
-
-and, only when the default blast radius (`compat.detonations.defaultBlastRadius`) is wrong for it, a radius in blocks (`entity` is the explosion entity):
-
-```js
-NRC.radiusOf('mymod:mega_explosion', entity => 40)
-```
-
-The entity has to be a new entity in the world when the bomb goes off, an entity that is loaded back from disk does not count. The Nuke Bay needs no step at all: its tiny nuke creates Alex's Caves' own explosion entity.
 
 ## Calculating the radiation in a script instead of the config
 
@@ -114,7 +96,7 @@ NRC.onForeignSource('alexscaves', event => {
 
 `setBq` skips the config calibration for that player and pass. A handler that only calls `setAmount` keeps option 1 and just changes the input. A handler that does nothing for some players leaves them on option 1. `cancel()` takes the source away.
 
-For the detonation fallout the numbers are `compat.detonations.bqPerSquareBlock` (config) or `event.setFalloutMultiplier(f)` and `event.setBlastRadius(n)` (script).
+For nuke fallout the numbers are `compat.detonations.bqPerSquareBlock` (config) or `event.setFalloutMultiplier(f)` and `event.setBlastRadius(n)` (script).
 
 To find a good number: stand still for about 10 seconds, run `/nrc radstatus`, and use `new = current x wanted Sv/h / measured Sv/h`, see [Units and calibration](features.md#units-and-calibration).
 
@@ -165,27 +147,17 @@ NRC.onDetonation(event => {
 })
 ```
 
-### 5. A bomb of another mod
+### 5. Less fallout from the Nuclear Bomb Bay
 
 ```js
-ServerEvents.tags('entity_type', event => {
-  event.add('nuclearradiationcompatibility:nuclear_explosions', 'mymod:mega_explosion')
-})
-
-NRC.radiusOf('mymod:mega_explosion', entity => 40)
-```
-
-### 6. A nether star that sets off fallout (for testing)
-
-```js
-ItemEvents.rightClicked('minecraft:nether_star', event => {
-  NRC.detonate(event.level, event.player.x, event.player.y, event.player.z, 20)
+NRC.onDetonation(event => {
+  if (event.sourceId === 'nuke_bay') event.setFalloutMultiplier(0.5)
 })
 ```
 
-`/nrc detonate 20` does the same without a script.
+`compat.detonations.nukeBayMultiplier` does the same for every world.
 
-### 7. A permanent hot spot at spawn
+### 6. A permanent hot spot at spawn
 
 ```js
 ServerEvents.loaded(event => {

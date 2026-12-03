@@ -17,8 +17,7 @@ public abstract class FalloutCampfireMixin {
     @Inject(method = "cookTick", at = @At("TAIL"), require = 0)
     private static void nrc$releaseDust(Level level, BlockPos pos, BlockState state, CampfireBlockEntity campfire, CallbackInfo ci) {
         try {
-            PotrFallout.INSTANCE.onCampfire(level, pos, state, campfire);
-            MixinLedger.hit("FalloutCampfireMixin");
+            if (PotrFallout.INSTANCE.onCampfire(level, pos, state, campfire)) MixinLedger.hit("FalloutCampfireMixin");
         } catch (Throwable t) {
             PotrFallout.INSTANCE.recordError(t);
         }

@@ -21,14 +21,14 @@ Every feature, formula and config option is explained in [docs/features.md](docs
 | Create Nuclear | Its radioactive items and irradiated biomes reach Nuclear Radiation |
 | Create: CROWNS | Running fuel assemblies become Nuclear Radiation sources |
 | Alex's Caves | The Irradiated effect and radioactive items use Nuclear Radiation, the hazmat suit protects |
-| Nuclear Bomb Bay | A detonation leaves radioactive hot spots and fallout that drifts with the wind. |
+| Nuclear Bomb Bay | Its bombs, like every Alex's Caves nuke, leave radioactive hot spots and fallout that drifts with the wind |
 | Pollution of the Realms | Radioactive smoke from furnaces and campfires drifts with the wind, falls with rain, is lifted by fire. Respirators protect only while their filter works |
 | Pollutant Pump | The pump removes airborne activity together with the pollutant |
 | Advanced Chimneys | Dust is released at the top of the chimney |
 | SQ-Nuclear | Its radiation at the player becomes a Nuclear Radiation source, its hazmat suit and respirator protect against Nuclear Radiation, and Nuclear Radiation can deal the damage |
 | Burnt | Fallout follows Burnt's wind, and smouldering and igniting blocks lift it back into the air |
 | Burnt Additions | Gas masks protect against airborne radiation, its fires and eruptions lift fallout |
-| KubeJS | Scripts can change the radiation maths, shape detonations, add sources, armor and radioactive items, see [docs/kubejs.md](docs/kubejs.md) |
+| KubeJS | Scripts can change the radiation maths, shape nuke fallout, add sources, armor and radioactive items, see [docs/kubejs.md](docs/kubejs.md) |
 | Nuclear Radiation | Radius cap for the entity scan, throttled mutation checks, entity filter |
 
 ## Safety checks
@@ -41,11 +41,10 @@ Settings are in the mod list screen (YACL adds a search bar and shows which mods
 
 - Entity tag `nuclearradiationcompatibility:nr_skipped_entities`: mobs Nuclear Radiation does not simulate.
 - Item tag `nuclearradiationcompatibility:binding_excluded`: HBM items that get no automatic binding.
-- Entity tag `nuclearradiationcompatibility:nuclear_explosions`: explosion entities that leave nuclear fallout. Alex's Caves' is in it, another mod's bomb is added here.
 
 ## For addon developers
 
-Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to change, replace or veto the foreign value of any player bridge, `NuclearDetonationEvent` and `NuclearDetonations` to report or shape nuclear detonations, `NrcApi` to read module states. Modpack makers can do the same from KubeJS, see [docs/kubejs.md](docs/kubejs.md).
+Package `me.thanhtnt2.nrcompat.api`: `CompatModule` and `RegisterCompatModulesEvent` (posted to the mod bus of every mod, so an addon listens on its own mod bus) to add a module, `ForeignSourceBridgeEvent` (game bus, cancellable) to change, replace or veto the foreign value of any player bridge, `NuclearDetonationEvent` to shape nuke fallout, `NrcApi` to read module states. Modpack makers can do the same from KubeJS, see [docs/kubejs.md](docs/kubejs.md).
 
 ## Commands
 

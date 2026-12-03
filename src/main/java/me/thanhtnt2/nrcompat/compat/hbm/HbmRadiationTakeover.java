@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
+import me.thanhtnt2.nrcompat.compat.ntmspace.NtmSpaceAmbient;
 import me.thanhtnt2.nrcompat.core.Log;
 import me.thanhtnt2.nrcompat.core.config.Settings;
 import me.thanhtnt2.nrcompat.core.guard.ApiMismatchException;
@@ -56,6 +57,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
     private Field worldRadEffects;
     private boolean ledgerDirty;
     private boolean overLimitWarned;
+    private boolean needsRestore;
     private long lastSave;
 
     private HbmRadiationTakeover() {
@@ -163,9 +165,10 @@ public final class HbmRadiationTakeover extends GuardedModule {
     @Override
     public void onServerTick(MinecraftServer server) {
         if (!isActive()) {
-            if (!cells.isEmpty()) guarded(() -> clearAll(server, false));
+            if (!cells.isEmpty()) guarded(() -> suspend(server));
             return;
         }
+        if (needsRestore) guarded(() -> restoreCells(server));
         int tick = server.getTickCount();
         if (tick % Settings.hbmInterval == 0) guarded(() -> pass(server));
         if (ledgerDirty && tick % 100 == 0) guarded(() -> writeLedger(server));
@@ -197,15 +200,17 @@ public final class HbmRadiationTakeover extends GuardedModule {
                     if (removeSource(level, cell)) sources--;
                     continue;
                 }
-                double bq = cell.level * Settings.hbmBqPerRad;
+                double bq = cell.level * Settings.hbmBqPerRad * NtmSpaceAmbient.scaleFor(level);
                 if (cell.source != null) {
                     if (Math.abs(bq - cell.sourceBq) > cell.sourceBq * 0.1D) {
                         nr.updateSource(level, cell.source, bq);
                         cell.sourceBq = bq;
                     }
                 } else if (sources < Settings.takeoverMaxSources) {
-                    cell.source = nr.addSource(level, cell.center, bq);
-                    cell.sourceId = nr.idOf(cell.source);
+                    Object source = nr.addSource(level, cell.center, bq);
+                    if (source == null) continue;
+                    cell.source = source;
+                    cell.sourceId = nr.idOf(source);
                     cell.sourceBq = bq;
                     sources++;
                     ledgerDirty = true;
@@ -236,7 +241,7 @@ public final class HbmRadiationTakeover extends GuardedModule {
                 if (decayed(cell, now) >= Settings.takeoverSpreadMinRad) active.add(cell);
             }
         }
-        int room = Settings.takeoverMaxSections - sectionCount();
+        int room = Settings.takeoverMaxSections - map.size();
         for (Cell cell : active) {
             double current;
             synchronized (cell) {
@@ -323,6 +328,23 @@ public final class HbmRadiationTakeover extends GuardedModule {
         return true;
     }
 
+    // levels go to disk first so a module that comes back later (or a restart) continues where it stopped
+    private void suspend(MinecraftServer server) throws IOException {
+        saveCells(server);
+        clearAll(server, false);
+        needsRestore = true;
+    }
+
+    private void restoreCells(MinecraftServer server) throws IOException {
+        needsRestore = false;
+        cells.clear();
+        SourceLedger.forEachLine(server, CELLS, (level, f) -> {
+            long key = Long.parseLong(f[1]);
+            cells.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>()).put(key, newCell(level, key, Double.parseDouble(f[2])));
+        }, 3);
+        lastSave = server.getTickCount();
+    }
+
     private void clearAll(MinecraftServer server, boolean keepLevels) throws IOException {
         for (Map.Entry<ResourceKey<Level>, Map<Long, Cell>> dimension : cells.entrySet()) {
             ServerLevel level = server.getLevel(dimension.getKey());
@@ -367,17 +389,22 @@ public final class HbmRadiationTakeover extends GuardedModule {
 
     @Override
     public void onServerStarted(MinecraftServer server) {
+        needsRestore = true;
         if (!isActive()) return;
         guarded(() -> {
             handshake(server);
             int purged = SourceLedger.purge(server, LEDGER, nr);
             if (purged > 0) NuclearRadiationCompatibility.LOGGER.info("Removed {} orphan radiation sources", purged);
-            cells.clear();
-            SourceLedger.forEachLine(server, CELLS, (level, f) -> {
-                long key = Long.parseLong(f[1]);
-                cells.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>()).put(key, newCell(level, key, Double.parseDouble(f[2])));
-            }, 3);
-            lastSave = server.getTickCount();
+            restoreCells(server);
+        });
+    }
+
+    @Override
+    public void onLevelSave(MinecraftServer server) {
+        if (cells.isEmpty() || nr == null || !isActive()) return;
+        guarded(() -> {
+            writeLedger(server);
+            saveCells(server);
         });
     }
 

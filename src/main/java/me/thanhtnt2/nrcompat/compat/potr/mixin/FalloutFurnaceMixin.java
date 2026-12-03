@@ -17,8 +17,7 @@ public abstract class FalloutFurnaceMixin {
     @Inject(method = "serverTick", at = @At("TAIL"), require = 0)
     private static void nrc$releaseDust(Level level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity furnace, CallbackInfo ci) {
         try {
-            PotrFallout.INSTANCE.onFurnace(level, pos, state, furnace);
-            MixinLedger.hit("FalloutFurnaceMixin");
+            if (PotrFallout.INSTANCE.onFurnace(level, pos, state, furnace)) MixinLedger.hit("FalloutFurnaceMixin");
         } catch (Throwable t) {
             PotrFallout.INSTANCE.recordError(t);
         }

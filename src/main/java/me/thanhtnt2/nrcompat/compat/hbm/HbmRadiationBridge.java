@@ -171,6 +171,7 @@ public final class HbmRadiationBridge extends GuardedModule {
         }
         if (mirror == null) {
             Object source = nr.addSource(level, pos, bq);
+            if (source == null) return;
             mirror = new Mirror(level.dimension(), nr.idOf(source), source, pos, bq);
             mirrors.put(uuid, mirror);
             ledgerDirty = true;

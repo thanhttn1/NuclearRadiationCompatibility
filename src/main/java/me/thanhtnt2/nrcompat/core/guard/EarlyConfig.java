@@ -16,6 +16,7 @@ public final class EarlyConfig {
     public static final String POTR = "compat.potr.enabled";
     public static final String BURNT = "compat.burnt.enabled";
     public static final String BURNT_ADDITIONS = "compat.burnt_additions.enabled";
+    public static final String NUKES = "compat.detonations.enabled";
     public static final String SQ_NUCLEAR = "compat.sq_nuclear.enabled";
     public static final String ARMOR_GUARD = POTR + "|" + SQ_NUCLEAR;
     public static final String NR_OPTIMIZATIONS = "compat.nr_optimizations.enabled";

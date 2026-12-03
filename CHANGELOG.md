@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.2
+
+- Nuclear Bomb Bay: the compat is now specific. Every Alex's Caves nuclear explosion leaves fallout, bombs of the bay are marked through a mixin on `TinyNuke.boom` and scaled by `compat.detonations.nukeBayMultiplier`. Removed: the `nuclear_explosions` tag, `NuclearDetonations`, `defaultBlastRadius`, `NRC.detonate` and `NRC.radiusOf`. The module is now `nuke_fallout_bridge` and needs Alex's Caves.
+- Radiation sources are never lost silently: when Nuclear Radiation keeps no source (spot taken, below its minimum) the bridges skip it instead of failing. Sources are placed on the next free block above.
+- Error counts of a compat start again after `errorWindowMinutes` (10) without an error.
+- Config changes refresh the compats on the server thread. Ledgers are written right before Nuclear Radiation saves the world.
+- HBM `NR_ONLY`: radiation levels are saved when the takeover stops and restored when it starts again, NTM Space dimensions use their scale for the sources too.
+- `nearbyRadiusCap` default is 64, the value Nuclear Radiation uses itself.
+- Armor guard errors no longer break Nuclear Radiation's entity loop. Furnace and campfire hits count only when dust was released. Alex's Caves and Mekanism stay active when only their optional mixins are missing and say so in the status.
+- Player mirrors keep ledger lines of sources that could not be removed.
+- Config comments for Mekanism and the NTM Space scale corrected.
+
 ## 1.4.1
 
 - New: Nuclear Bomb Bay support and nuclear detonation. A nuclear explosion leaves hot spots at ground zero and in two rings around it, plus fallout that joins the PotR air and drifts with the wind. Alex's Caves bombs and the Nuke Bay work out of the box (Alex's Caves 2.0.3 NeoForge port), other mods add their explosion entity to the tag `nuclear_explosions`, call `NuclearDetonations.detonate` or use KubeJS. Hot spots fade over `hotSpotMinutes` and are saved with the world. Options under `compat.detonations`, test command `/nrc detonate <blastRadius>`.

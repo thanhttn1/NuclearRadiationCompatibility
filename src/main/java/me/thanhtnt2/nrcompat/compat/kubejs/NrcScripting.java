@@ -9,11 +9,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import java.util.function.ToDoubleFunction;
 
 import me.thanhtnt2.nrcompat.NuclearRadiationCompatibility;
 import me.thanhtnt2.nrcompat.api.NrcApi;
-import me.thanhtnt2.nrcompat.api.NuclearDetonations;
 import me.thanhtnt2.nrcompat.api.event.ForeignSourceBridgeEvent;
 import me.thanhtnt2.nrcompat.api.event.NuclearDetonationEvent;
 import me.thanhtnt2.nrcompat.core.Log;
@@ -28,7 +26,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -82,7 +79,7 @@ public final class NrcScripting {
 
     // ---------------------------------------------------------------- events
 
-    /** Runs the function for every nuclear detonation. It may change the radius and the strength or cancel the fallout. */
+    /** Runs the function for every Alex's Caves nuclear explosion (the Nuclear Bomb Bay's included). It may change the radius and the strength or cancel the fallout. */
     public void onDetonation(Consumer<DetonationScript> handler) {
         if (!enabled()) return;
         detonationHandlers.add(handler);
@@ -122,24 +119,6 @@ public final class NrcScripting {
             handlerErrors++;
             if (handlerErrors <= ERROR_LOG_LIMIT) NuclearRadiationCompatibility.LOGGER.warn("[{}] a KubeJS handler failed: {}", KubeJsBridge.ID, e.toString());
         }
-    }
-
-    // ---------------------------------------------------------------- detonations
-
-    /** Sets off the fallout of a nuclear detonation. @return true when fallout was created */
-    public boolean detonate(Level level, double x, double y, double z, double blastRadius) {
-        if (!enabled() || !(level instanceof ServerLevel server)) return false;
-        return NuclearDetonations.detonate(server, BlockPos.containing(x, y, z), blastRadius, "kubejs");
-    }
-
-    /**
-     * Teaches the bridge the blast radius of an explosion entity type. The type must be in the entity tag
-     * nuclearradiationcompatibility:nuclear_explosions, which a datapack or a KubeJS tag event can fill.
-     */
-    public void radiusOf(String entityTypeId, ToDoubleFunction<Entity> reader) {
-        if (!enabled()) return;
-        BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(entityTypeId))
-                .ifPresent(type -> NuclearDetonations.registerRadiusReader(type, reader));
     }
 
     // ---------------------------------------------------------------- sources
