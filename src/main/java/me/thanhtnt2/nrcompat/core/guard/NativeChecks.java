@@ -20,6 +20,10 @@ public final class NativeChecks {
                 || TargetShape.referencesText(NR_CREATE_NUCLEAR_HELPER, "api/radiation/RadiationRegistry");
     }
 
+    public static boolean gregtech() {
+        return NativeCompatDetector.nrMixinMentions("gtceu", "HazardProperty");
+    }
+
     public static boolean crowns() {
         return NativeCompatDetector.nrMixinMentions("getRadioactiveActivity", "IAmRadioactiveSource");
     }

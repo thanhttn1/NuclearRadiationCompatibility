@@ -10,4 +10,5 @@
 - **Pollution of the Realms** and **Advanced Chimneys** by EnderTech, **Burnt** and **Burnt Additions** by pixelbank (Burnt Additions is All Rights Reserved: only class and method names are read, mixins target its blocks, nothing is copied) and **Pollutant Pump** by bright_spark (port by thanhttn1).
 - **SQ Nuclear** by SideQuestChris.
 - **Nuclear Bomb Bay (Nuke Bay)** by Lorez, MIT license, and **Immersive Aircraft** by Luke100000 (GPL-3.0).
+- **GregTech CEu Modern (GTCEu)** by the GregTechCEu team and **Curios** by TheIllusiveC4.
 - **KubeJS** by Lat (latvian.dev), LGPL-3.0, and **Rhino** by latvian.dev and Mozilla, MPL-2.0.

@@ -28,6 +28,8 @@ public final class CompatCatalog {
             entry("mekanism", "Mekanism", List.of("mekanism"), List.of("mekanism_bridge"), true),
             entry("create_nuclear", "Create Nuclear", List.of("createnuclear"), List.of("createnuclear_bridge"), false),
             entry("crowns", "Create: CROWNS", List.of("crowns"), List.of("crowns_bridge"), true),
+            entry("gregtech", "GregTech (GTCEu Modern)", List.of("gtceu"), List.of("gregtech_bridge"), true),
+            entry("curios", "Curios", List.of("curios"), List.of("curios_bridge"), true),
             entry("alexs_caves", "Alex's Caves", List.of("alexscaves"), List.of("alexscaves_bridge"), true),
             entry("potr", "Pollution of the Realms (fallout)", List.of("adpother"), List.of("potr_fallout"), true),
             entry("pollutant_pump", "Pollutant Pump", List.of("pollutantpumpreforgedunofficial", "adpother"), List.of("pollutant_pump_bridge"), false),

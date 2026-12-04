@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- New: GregTech (GTCEu Modern 7.x) support. Radioactive materials irradiate through Nuclear Radiation: every item GregTech's hazard system calls radioactive gets a binding with the isotope of its material, strength `hazard multiplier x ingots x itemBqPerUnit`. In `NR_ONLY` a mixin on `HazardProperty.getValidHazardMaterial` hides those materials from GregTech, so its carcinogen does not run next to Nuclear Radiation's damage. GregTech's protective equipment (`gtceu:ppe_armor`) protects against Nuclear Radiation. Own `guard` package: `GtApi` validates every class and field it reads, `GtGuard` keeps our scans out of the hiding. Options under `compat.gregtech`.
+- New: Curios support. A Geiger Counter or Dosimeter in a Curios slot shows on the radiation HUD, a worn Geiger Counter clicks. Options under `compat.curios`.
+- `/nrc radstatus` and `/nrc status` list both new modules and mixins.
+
 ## 1.4.2
 
 - Nuclear Bomb Bay: the compat is now specific. Every Alex's Caves nuclear explosion leaves fallout, bombs of the bay are marked through a mixin on `TinyNuke.boom` and scaled by `compat.detonations.nukeBayMultiplier`. Removed: the `nuclear_explosions` tag, `NuclearDetonations`, `defaultBlastRadius`, `NRC.detonate` and `NRC.radiusOf`. The module is now `nuke_fallout_bridge` and needs Alex's Caves.

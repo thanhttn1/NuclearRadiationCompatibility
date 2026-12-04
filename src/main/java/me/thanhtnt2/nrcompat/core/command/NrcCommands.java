@@ -11,6 +11,8 @@ import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.sqnuclear.SqNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
+import me.thanhtnt2.nrcompat.compat.curios.CuriosBridge;
+import me.thanhtnt2.nrcompat.compat.gregtech.GregTechBridge;
 import me.thanhtnt2.nrcompat.compat.nukes.NukeFalloutBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
@@ -25,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class NrcCommands {
-    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin",
+    private static final String[] MIXINS = {"HbmRadiationSystemMixin", "HbmRadImmuneMixin", "MekRadiationLevelMixin", "MekRadiationEntityMixin", "CrownsAssemblyTickMixin", "AcIrradiatedEffectMixin", "FalloutFurnaceMixin", "FalloutCampfireMixin", "FalloutFireMixin", "AcRadioactiveItemMixin", "AcRadioactiveBlockItemMixin", "GtHazardMixin", "NrHudCuriosMixin",
             "ArmorGuardMixin", "BurntFireHooksMixin", "SqSicknessMixin", "BurntAdditionsFireMixin", "BurntAdditionsEruptionMixin",
             "NrNearbyRadiusCapMixin", "NrMutationThrottleMixin", "NrEntityIgnoreMixin"};
 
@@ -78,6 +80,8 @@ public final class NrcCommands {
         reply(source, "hbm_radiation_takeover: " + takeover.status() + ", sections " + takeover.sectionCount());
         reply(source, "crowns_bridge: " + CrownsBridge.INSTANCE.status() + ", assemblies " + CrownsBridge.INSTANCE.assemblyCount()
                 + String.format(Locale.ROOT, ", total %.3e Bq", CrownsBridge.INSTANCE.totalBq()));
+        GregTechBridge.INSTANCE.describe().forEach(line -> reply(source, line));
+        reply(source, "curios_bridge: " + CuriosBridge.INSTANCE.status() + ", worn Geiger Counters " + CuriosBridge.INSTANCE.wornCount());
         ServerPlayer player = source.getPlayer();
         if (player == null) return 1;
         bridge.describeAround(player).forEach(line -> reply(source, line));

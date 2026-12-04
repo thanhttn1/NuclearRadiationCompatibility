@@ -17,11 +17,13 @@ Everything Nuclear Radiation Compatibility does, how the numbers are calculated 
 11. [Burnt](#burnt)
 12. [Burnt Additions](#burnt-additions)
 13. [SQ-Nuclear](#sq-nuclear)
-14. [KubeJS](#kubejs)
-15. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
-16. [Addon events](#addon-events)
-17. [Safety checks and commands](#safety-checks-and-commands)
-18. [Config reference](#config-reference)
+14. [GregTech (GTCEu Modern)](#gregtech-gtceu-modern)
+15. [Curios](#curios)
+16. [KubeJS](#kubejs)
+17. [Nuclear Radiation optimisations](#nuclear-radiation-optimisations)
+18. [Addon events](#addon-events)
+19. [Safety checks and commands](#safety-checks-and-commands)
+20. [Config reference](#config-reference)
 
 ## Radiation modes
 
@@ -139,6 +141,32 @@ source Bq   = rate x bqPerSvPerHour
 - **NR_ONLY.** SQ-Nuclear's radiation sickness (vomiting, weakness, damage) is skipped for players, Nuclear Radiation deals the damage. SQ-Nuclear's dose number, dosimeter, geiger counter, decontamination and gear wear keep working. Mobs keep SQ-Nuclear's own sickness because no source is created for them.
 - **MIRROR.** Both mods keep their own damage on the player, so both hurt. Use it only to compare.
 - **Calibration.** `new bqPerSvPerHour = current x wanted Sv/h / measured Sv/h`. `/nrc radstatus` prints the SQ-Nuclear rate, the measured Nuclear Radiation value and the formula with your numbers. The default is the same scale as HBM's (1 RAD/s = 36 Sv/h).
+
+## GregTech (GTCEu Modern)
+
+GregTech has no radiation of its own: a radioactive material (uranium 235 and 238, plutonium 239 and 241 and a few more) is a material with a carcinogen hazard on any contact. Carrying such an item in an inventory slowly gives the player that condition. This compat gives the same items to Nuclear Radiation and lets it do the damage. Needs GTCEu Modern 7.x and Nuclear Radiation.
+
+- **Item bindings.** Every item GregTech's hazard system treats as radioactive gets a Nuclear Radiation binding, so it irradiates from the inventory, from the ground and from a chest. The isotope follows the material name (`uranium_235` is U-235, plutonium is Pu-239, thorium is Th-232 ...), anything else uses `isotope`. With GregTech's `universalHazards` on, items of other mods made of such a material count as well.
+
+```
+hazard units = progression multiplier of the material x ingots in the item
+source Bq    = hazard units x itemBqPerUnit
+```
+
+  A nugget is 1/9 of an ingot, a block is 9, a bucket about 7. Change `itemBqPerUnit` to make GregTech's items stronger or weaker in Nuclear Radiation.
+- **NR_ONLY.** The hazard mixin hands the radioactive materials over: GregTech no longer finds a hazard for them, so its carcinogen does not run next to Nuclear Radiation's damage. Hazards of other materials (poisons, burns, frostbite) are untouched and the tooltip of a radioactive item is the one of Nuclear Radiation. Our own item scan sees the materials GregTech hides.
+- **MIRROR.** GregTech keeps its carcinogen and Nuclear Radiation sees the items too, both hurt.
+- **Protective equipment.** With `ppeProtection` on, every piece GregTech counts as protective equipment (tag `gtceu:ppe_armor`, or armor whose logic says so: hazmat suit, face mask, QuarkTech suit) protects against all four radiation types by `ppePerPiece`, helmets also against gas. 0.5 per piece gives 94% with four pieces.
+- **Switched off by GregTech.** If `gameplay.hazardsEnabled` is off in GregTech's own config there is nothing to take over and no item is bound. The status says so.
+- **Guard.** `gregtech_bridge` checks the GregTech classes and fields it reads when it starts. If one is missing the module reports `API_MISMATCH` and GregTech keeps its behaviour. An error inside the hazard mixin never breaks GregTech, it keeps its own answer.
+
+## Curios
+
+A Geiger Counter or a Dosimeter worn in a Curios slot works like one in the inventory.
+
+- **HUD.** The radiation HUD of Nuclear Radiation shows the Geiger Counter reading when one is worn and the Dosimeter reading when one is worn. This is a client mixin and does not need the server to have the mod.
+- **Clicks.** A worn Geiger Counter clicks like a held one, unless one is held already. Switch off with `geigerClicks`.
+- **Slots.** Both items are added to the Curios slots `charm`, `belt` and `curio` by item tags (`data/curios/tags/item`). A pack changes that with its own tags.
 
 ## KubeJS
 
@@ -280,6 +308,25 @@ File: `config/nuclearradiationcompatibility-common.toml`. The config screen show
 | `maxSources` | `256` | 1 to 4096 | Most assembly sources alive at once. |
 | `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope used for assembly sources. |
 
+### `compat.gregtech`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | GregTech (GTCEu Modern) support. Radioactive GregTech materials become Nuclear Radiation sources and GregTech's protective equipment protects against Nuclear Radiation. Off: the hazard mixin is not applied after a restart and nothing is registered. |
+| `radiationMode` | `INHERIT` | one of the listed modes (INHERIT / NR_ONLY / MIRROR) | INHERIT uses radiation.defaultMode. NR_ONLY: the carcinogen GregTech applies for radioactive items is switched off, Nuclear Radiation does the damage. MIRROR: GregTech keeps its carcinogen and Nuclear Radiation sees the items as well, so both hurt. |
+| `registerItemBindings` | `true` | true / false | Give radioactive GregTech items (every item GregTech's hazard system treats as radioactive) a Nuclear Radiation binding. Items of other mods count when GregTech's universalHazards is on. |
+| `itemBqPerUnit` | `1e+13` | 1 to 1e+30 | Calibration: Becquerel of an item binding per unit of GregTech hazard, which is the progression multiplier of the material times the ingots in the item (a nugget is 1/9, a block 9, a bucket about 7). |
+| `isotope` | `nr:cs_137` | text | Nuclear Radiation isotope for radioactive materials with no better match, for example those added by other mods. |
+| `ppeProtection` | `true` | true / false | Give GregTech's protective equipment (item tag gtceu:ppe_armor: hazmat suit, face mask, QuarkTech suit) protection against Nuclear Radiation. |
+| `ppePerPiece` | `0.5` | 0 to 1 | Protection of one piece. Pieces combine, 0.5 gives 94% with four pieces. |
+
+### `compat.curios`
+
+| Option | Default | Allowed | What it does |
+|---|---|---|---|
+| `enabled` | `true` | true / false | Curios support. A Geiger Counter or Dosimeter in a Curios slot works like one in the inventory: the HUD shows it. Off: the HUD mixin is not applied after a restart. |
+| `geigerClicks` | `true` | true / false | A Geiger Counter in a Curios slot clicks like a held one. |
+
 ### `compat.alexs_caves`
 
 | Option | Default | Allowed | What it does |
@@ -406,4 +453,3 @@ File: `config/nuclearradiationcompatibility-common.toml`. The config screen show
 | `nearbyRadiusCap` | `64` | 4 to 256 | Largest radius in blocks Nuclear Radiation scans for entities around a dosed entity. 64 is Nuclear Radiation's own default, lower values are faster but entities far from a source stop being irradiated by it. |
 | `mutationCheckEveryNthCall` | `1` | 1 to 100 | Only every Nth mutation check of an entity really runs, counted in Nuclear Radiation samples. 1 = off, vanilla behaviour. The saving is small, measure with spark before raising it. |
 | `skippedEntityNamespaces` | `` | text | Comma separated mod ids whose mobs Nuclear Radiation does not simulate. The entity tag nuclearradiationcompatibility:nr_skipped_entities does the same per entity. |
-

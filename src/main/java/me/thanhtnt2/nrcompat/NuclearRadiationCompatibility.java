@@ -16,6 +16,8 @@ import me.thanhtnt2.nrcompat.compat.potr.PotrFallout;
 import me.thanhtnt2.nrcompat.compat.sqnuclear.SqNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.createnuclear.CreateNuclearBridge;
 import me.thanhtnt2.nrcompat.compat.crowns.CrownsBridge;
+import me.thanhtnt2.nrcompat.compat.curios.CuriosBridge;
+import me.thanhtnt2.nrcompat.compat.gregtech.GregTechBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmContentModule;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationBridge;
 import me.thanhtnt2.nrcompat.compat.hbm.HbmRadiationTakeover;
@@ -66,6 +68,8 @@ public final class NuclearRadiationCompatibility {
             ModuleRegistry.register(CreateNuclearBridge.INSTANCE);
             ModuleRegistry.register(CrownsBridge.INSTANCE);
             ModuleRegistry.register(AlexsCavesBridge.INSTANCE);
+            ModuleRegistry.register(GregTechBridge.INSTANCE);
+            ModuleRegistry.register(CuriosBridge.INSTANCE);
             ModuleRegistry.register(SqNuclearBridge.INSTANCE);
             ModuleRegistry.register(PotrFallout.INSTANCE);
             ModuleRegistry.register(PumpBridge.INSTANCE);

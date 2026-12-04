@@ -31,6 +31,11 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
     private static final String BA_FIRES = BA_PACKAGE + "SoulFireBlock|" + BA_PACKAGE + "FlamingTarBlock|" + BA_PACKAGE + "DevilFlamesBlock|" + BA_PACKAGE + "SoulFlamesGroundBlock";
     private static final String BLOCK_TICK = "(Lnet/minecraft/world/level/block/state/BlockState;" + SERVER_LEVEL + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V";
     private static final String NUKE_BAY_BOMB = "com.lorez.nuke_bay.neoforge.files.entity.bullet.TinyNuke";
+    private static final String GT_HAZARD = "com.gregtechceu.gtceu.api.material.material.properties.HazardProperty";
+    private static final String GT_MATERIAL = "Lcom/gregtechceu/gtceu/api/material/material/Material;";
+    private static final String NR_HUD = "igentuman.nr.client.RadiationHudLayer";
+    private static final String HUD_QUERY = "(Lnet/minecraft/world/entity/player/Player;Ljava/lang/Class;)Z";
+    private static final BooleanSupplier GT_NATIVE = NativeChecks::gregtech;
     private static final String MEK_MANAGER = "mekanism.common.lib.radiation.RadiationManager";
 
     /** What one mixin needs: switch, target class, required methods and a test for "already done by the original mod". */
@@ -86,6 +91,11 @@ public final class NrcMixinPlugin implements IMixinConfigPlugin {
                     new Method("onBlockIgnited", FIRE_HOOK_ARGS)), NEVER)),
             Map.entry("BurntAdditionsFireMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_FIRES, List.of(new Method("tick", BLOCK_TICK)), NEVER)),
             Map.entry("BurntAdditionsEruptionMixin", new Rule(EarlyConfig.BURNT_ADDITIONS, BA_PACKAGE + "EruptionBlock", List.of(new Method("tick", BLOCK_TICK)), NEVER)),
+            Map.entry("GtHazardMixin", new Rule(EarlyConfig.GREGTECH, GT_HAZARD, List.of(
+                    new Method("getValidHazardMaterial", "(Lnet/minecraft/world/item/ItemStack;)" + GT_MATERIAL)), GT_NATIVE)),
+            Map.entry("NrHudCuriosMixin", new Rule(EarlyConfig.CURIOS, NR_HUD, List.of(
+                    new Method("isHeld", HUD_QUERY),
+                    new Method("hasInInventory", HUD_QUERY)), NEVER)),
             Map.entry("NukeBayBoomMixin", new Rule(EarlyConfig.NUKES, NUKE_BAY_BOMB, List.of(new Method("boom", "()V")), NEVER)),
             Map.entry("AcRadioactiveBlockItemMixin", new Rule(EarlyConfig.ALEXS_CAVES, AC_BLOCK_ITEM, List.of(
                     new Method("inventoryTick", INVENTORY_TICK)), NEVER)));

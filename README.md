@@ -2,7 +2,7 @@
 
 Compatibility and optimisation addon for [Nuclear Radiation](https://github.com/igentuman/Nuclear-Radiation) by igentuman.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves, Nuke Bay, SQ-Nuclear, Pollution of the Realms, Pollutant Pump, Advanced Chimneys, Burnt, Burnt Additions, KubeJS and YACL are optional.
+Minecraft 1.21.1, NeoForge 21.1.x, Java 21. HBM's Nuclear Tech Mod, NTM Space Continuum, Mekanism, Create Nuclear, Create: CROWNS, Alex's Caves, Nuke Bay, SQ-Nuclear, GregTech (GTCEu Modern), Curios, Pollution of the Realms, Pollutant Pump, Advanced Chimneys, Burnt, Burnt Additions, KubeJS and YACL are optional.
 
 **Nuclear Radiation is required.** Without it this mod does nothing, and the game warns about the missing dependency when it starts.
 
@@ -26,6 +26,8 @@ Every feature, formula and config option is explained in [docs/features.md](docs
 | Pollutant Pump | The pump removes airborne activity together with the pollutant |
 | Advanced Chimneys | Dust is released at the top of the chimney |
 | SQ-Nuclear | Its radiation at the player becomes a Nuclear Radiation source, its hazmat suit and respirator protect against Nuclear Radiation, and Nuclear Radiation can deal the damage |
+| GregTech (GTCEu Modern) | Radioactive materials irradiate through Nuclear Radiation instead of GregTech's carcinogen, its hazmat suit and protective gear protect against Nuclear Radiation |
+| Curios | A Geiger Counter or Dosimeter in a Curios slot shows on the HUD, a worn Geiger Counter clicks |
 | Burnt | Fallout follows Burnt's wind, and smouldering and igniting blocks lift it back into the air |
 | Burnt Additions | Gas masks protect against airborne radiation, its fires and eruptions lift fallout |
 | KubeJS | Scripts can change the radiation maths, shape nuke fallout, add sources, armor and radioactive items, see [docs/kubejs.md](docs/kubejs.md) |

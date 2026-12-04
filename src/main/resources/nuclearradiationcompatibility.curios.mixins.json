@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "me.thanhtnt2.nrcompat.compat.curios.mixin",
+  "plugin": "me.thanhtnt2.nrcompat.core.guard.NrcMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["NrHudCuriosMixin"],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "nuclear_radiation:geiger_counter", "required": false},
+    {"id": "nuclear_radiation:dosimeter", "required": false}
+  ]
+}

@@ -72,6 +72,17 @@ public final class NrcConfig {
     public static final ModConfigSpec.IntValue CROWNS_MAX_SOURCES;
     public static final ModConfigSpec.ConfigValue<String> CROWNS_ISOTOPE;
 
+    public static final ModConfigSpec.BooleanValue GT_ENABLED;
+    public static final ModConfigSpec.ConfigValue<String> GT_MODE;
+    public static final ModConfigSpec.BooleanValue GT_ITEM_BINDINGS;
+    public static final ModConfigSpec.DoubleValue GT_BQ_PER_UNIT;
+    public static final ModConfigSpec.ConfigValue<String> GT_ISOTOPE;
+    public static final ModConfigSpec.BooleanValue GT_PPE;
+    public static final ModConfigSpec.DoubleValue GT_PPE_PROTECTION;
+
+    public static final ModConfigSpec.BooleanValue CURIOS_ENABLED;
+    public static final ModConfigSpec.BooleanValue CURIOS_GEIGER_CLICKS;
+
     public static final ModConfigSpec.BooleanValue AC_ENABLED;
     public static final ModConfigSpec.ConfigValue<String> AC_MODE;
     public static final ModConfigSpec.IntValue AC_INTERVAL;
@@ -233,6 +244,19 @@ public final class NrcConfig {
         CROWNS_MIN_ACTIVITY = decimal("minActivity", 0.001D, 0.0D, 1000.0D, "Assemblies below this activity send nothing to Nuclear Radiation.");
         CROWNS_MAX_SOURCES = integer("maxSources", 256, 1, 4096, "Most assembly sources alive at once.");
         CROWNS_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope used for assembly sources.");
+
+        section("compat.gregtech");
+        GT_ENABLED = bool("enabled", true, "GregTech (GTCEu Modern) support. Radioactive GregTech materials become Nuclear Radiation sources and GregTech's protective equipment protects against Nuclear Radiation. Off: the hazard mixin is not applied after a restart and nothing is registered.");
+        GT_MODE = choice("radiationMode", "INHERIT", MODES, "INHERIT uses radiation.defaultMode. NR_ONLY: the carcinogen GregTech applies for radioactive items is switched off, Nuclear Radiation does the damage. MIRROR: GregTech keeps its carcinogen and Nuclear Radiation sees the items as well, so both hurt.");
+        GT_ITEM_BINDINGS = bool("registerItemBindings", true, "Give radioactive GregTech items (every item GregTech's hazard system treats as radioactive) a Nuclear Radiation binding. Items of other mods count when GregTech's universalHazards is on.");
+        GT_BQ_PER_UNIT = decimal("itemBqPerUnit", 1.0E13D, 1.0D, 1.0E30D, "Calibration: Becquerel of an item binding per unit of GregTech hazard, which is the progression multiplier of the material times the ingots in the item (a nugget is 1/9, a block 9, a bucket about 7).");
+        GT_ISOTOPE = string("isotope", "nr:cs_137", "Nuclear Radiation isotope for radioactive materials with no better match, for example those added by other mods.");
+        GT_PPE = bool("ppeProtection", true, "Give GregTech's protective equipment (item tag gtceu:ppe_armor: hazmat suit, face mask, QuarkTech suit) protection against Nuclear Radiation.");
+        GT_PPE_PROTECTION = decimal("ppePerPiece", 0.5D, 0.0D, 1.0D, "Protection of one piece. Pieces combine, 0.5 gives 94% with four pieces.");
+
+        section("compat.curios");
+        CURIOS_ENABLED = bool("enabled", true, "Curios support. A Geiger Counter or Dosimeter in a Curios slot works like one in the inventory: the HUD shows it. Off: the HUD mixin is not applied after a restart.");
+        CURIOS_GEIGER_CLICKS = bool("geigerClicks", true, "A Geiger Counter in a Curios slot clicks like a held one.");
 
         section("compat.alexs_caves");
         AC_ENABLED = bool("enabled", true, "Alex's Caves support. Off: no mixin is applied after a restart and nothing is registered.");

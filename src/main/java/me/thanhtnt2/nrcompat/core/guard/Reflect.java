@@ -53,6 +53,22 @@ public final class Reflect {
         }
     }
 
+    public static Field field(Class<?> owner, String name) {
+        try {
+            Field f = owner.getField(name);
+            return f;
+        } catch (NoSuchFieldException ignored) {
+            // fall through to declared (private) lookup
+        }
+        try {
+            Field f = owner.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException | RuntimeException e) {
+            throw new ApiMismatchException("field not found: " + owner.getName() + "#" + name);
+        }
+    }
+
     public static Method staticMethod(Class<?> owner, String name, Class<?>... params) {
         Method m = method(owner, name, params);
         if (!Modifier.isStatic(m.getModifiers())) {
